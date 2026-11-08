@@ -1,0 +1,11 @@
+Windows Registry Editor Version 5.00
+
+; Kontextmenue-Eintrag "In PNG konvertieren" fuer .webp-Dateien
+; Gilt pro Benutzer (HKCU), keine Adminrechte noetig.
+
+[HKEY_CURRENT_USER\Software\Classes\SystemFileAssociations\.webp\shell\ConvertToPNG]
+@="In PNG konvertieren"
+"Icon"="imageres.dll,-68"
+
+[HKEY_CURRENT_USER\Software\Classes\SystemFileAssociations\.webp\shell\ConvertToPNG\command]
+@="powershell.exe -NoProfile -WindowStyle Hidden -Command \"$p='%1'; $t=[IO.Path]::GetTempFileName(); $tp=$t+'.png'; & 'C:\\Users\\urs_l\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-7.1-full_build\\bin\\ffmpeg.exe' -y -loglevel error -i $p -frames:v 1 -update 1 $tp; Move-Item $tp ([IO.Path]::ChangeExtension($p,'png')); Remove-Item $t\""
