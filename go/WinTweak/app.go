@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -15,9 +14,6 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
-
-//go:embed tweaks.json
-var tweaksEmbedded []byte
 
 type tweakDef struct {
 	ID     string   `json:"id"`
@@ -120,15 +116,16 @@ func isAdmin() bool {
 	return cmd.Run() == nil
 }
 
-// loadCategories liest tweaks.json aus dem Programmverzeichnis,
-// falls vorhanden, sonst die eingebettete Version.
+// loadCategories liest tweaks.json aus dem Programmverzeichnis.
 func (a *App) loadCategories() []categoryDef {
-	data := tweaksEmbedded
-	if ext, err := os.ReadFile(filepath.Join(a.exeDir, "tweaks.json")); err == nil {
-		data = ext
-	}
 	var f struct {
 		Categories []categoryDef `json:"categories"`
+	}
+	path := filepath.Join(a.exeDir, "tweaks.json")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "tweaks.json nicht lesbar (%s): %v\n", path, err)
+		return nil
 	}
 	if err := json.Unmarshal(data, &f); err != nil {
 		fmt.Fprintf(os.Stderr, "tweaks.json: %v\n", err)
