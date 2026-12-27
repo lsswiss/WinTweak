@@ -2,5 +2,7 @@
 WinTweak.exe
 sudo.exe
 tweaks.json
+log.txt
 go/WinTweak/build/
 go/WinTweak/WinTweak.exe
+go/WinTweak/log.txt

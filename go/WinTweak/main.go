@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"os"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -12,6 +13,22 @@ import (
 var assets embed.FS
 
 func main() {
+	// Elevated-Einzelaufrufe: WinTweak.exe --on <id> | --off <id> | --run <id>
+	// Die Elevated-Instanz fuehrt die Skripte direkt aus und loggt in log.txt.
+	if len(os.Args) >= 3 {
+		switch os.Args[1] {
+		case "--on", "--off", "--run":
+			app := NewApp()
+			code := 1
+			if os.Args[1] == "--run" {
+				code = app.applyRun(os.Args[2])
+			} else {
+				code = app.applyTweak(os.Args[2], os.Args[1] == "--on")
+			}
+			os.Exit(code)
+		}
+	}
+
 	app := NewApp()
 
 	err := wails.Run(&options.App{

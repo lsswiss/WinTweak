@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -87,6 +88,21 @@ func NewApp() *App {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+}
+
+// logLine haengt eine Zeile an log.txt neben der exe an (thread-sicher).
+var logMu sync.Mutex
+
+func (a *App) logLine(format string, args ...interface{}) {
+	logMu.Lock()
+	defer logMu.Unlock()
+	f, err := os.OpenFile(filepath.Join(a.exeDir, "log.txt"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	ts := time.Now().Format("2006-01-02 15:04:05")
+	fmt.Fprintf(f, "%s %s\n", ts, fmt.Sprintf(format, args...))
 }
 
 // hideWindow verhindert das Aufblitzen von Konsolenfenstern fuer
@@ -228,26 +244,134 @@ func (a *App) buildView(active map[string]bool) stateView {
 }
 
 // Toggle schaltet einen Tweak um (an = Up, aus = Down).
-func (a *App) Toggle(id string) opResult {
+func (a *App) Toggle(id string) (res opResult) {
 	t := a.findTweak(id)
+	name := id
+	if t != nil {
+		name = t.Name
+	}
+	a.logLine("\r\n[Toggle] %s (%s)", id, name)
+	defer func() {
+		a.logLine("[Toggle-Ergebnis] %s ok=%v %.300q", id, res.OK, res.Output)
+	}()
 	if t == nil {
 		return opResult{OK: false, Output: "Tweak nicht gefunden: " + id}
 	}
 	_, code, _ := a.runPS(t.Status, false)
 	scripts := t.Up
+	enable := true
 	if code == 0 && strings.TrimSpace(t.Status) != "" {
 		scripts = t.Down
+		enable = false
 	}
+
+	// Admin-Tweak und App nicht elevated: sich selbst elevated neu starten.
+	// Die Elevated-Instanz fuehrt alle Skripte auf einmal aus (nur ein UAC-Prompt).
+	if t.Admin && !a.admin {
+		verb := "--on"
+		if !enable {
+			verb = "--off"
+		}
+		return a.runElevatedSelf(id, verb)
+	}
+
 	return a.runScripts(scripts, t.Admin)
 }
 
-// RunAction fuehrt einen Aktions-Tweak einmalig aus.
-func (a *App) RunAction(id string) opResult {
+// runElevatedSelf startet WinTweak.exe mit <verb> <id> elevated via sudo.exe
+// und wartet auf das Ende. Die Elevated-Instanz fuehrt die Skripte aus und
+// schreibt Details in log.txt.
+func (a *App) runElevatedSelf(id string, verb string) opResult {
+	if _, err := os.Stat(a.sudoPath); err != nil {
+		return opResult{OK: false, Output: "sudo.exe nicht gefunden (erwartet neben WinTweak.exe unter " + a.exeDir + ")"}
+	}
+	self, err := os.Executable()
+	if err != nil {
+		return opResult{OK: false, Output: err.Error()}
+	}
+	cmd := exec.Command(a.sudoPath, "--hide", self, verb, id)
+	hideWindow(cmd)
+	err = cmd.Run()
+	if err == nil {
+		return opResult{OK: true, Output: "Mit Administratorrechten ausgeführt. Details in log.txt."}
+	}
+	if exit, ok := err.(*exec.ExitError); ok && exit.ExitCode() != 0 {
+		return opResult{OK: false, Output: "Elevated-Ausführung fehlgeschlagen (Exitcode " + fmt.Sprint(exit.ExitCode()) + "). Details in log.txt."}
+	}
+	return opResult{OK: false, Output: "Elevated-Ausführung konnte nicht gestartet werden: " + err.Error()}
+}
+
+// applyTweak fuehrt die Up-/Down-Skripte eines Tweaks direkt aus.
+// Wird von der elevated gestarteten Instanz (WinTweak.exe --on/--off) genutzt.
+func (a *App) applyTweak(id string, enable bool) int {
 	t := a.findTweak(id)
+	name := id
+	if t != nil {
+		name = t.Name
+	}
+	verb := "--off"
+	if enable {
+		verb = "--on"
+	}
+	a.logLine("\r\n[Elevated] %s %s (%s)", verb, id, name)
+	var res opResult
+	if t == nil {
+		res = opResult{OK: false, Output: "Tweak nicht gefunden: " + id}
+	} else {
+		scripts := t.Down
+		if enable {
+			scripts = t.Up
+		}
+		// Direkte Ausfuehrung: Diese Instanz laeuft bereits elevated.
+		res = a.runScripts(scripts, false)
+	}
+	a.logLine("[Elevated-Ergebnis] %s ok=%v %.300q", id, res.OK, res.Output)
+	if res.OK {
+		return 0
+	}
+	return 1
+}
+
+// RunAction fuehrt einen Aktions-Tweak einmalig aus.
+func (a *App) RunAction(id string) (res opResult) {
+	t := a.findTweak(id)
+	name := id
+	if t != nil {
+		name = t.Name
+	}
+	a.logLine("\r\n[RunAction] %s (%s)", id, name)
+	defer func() {
+		a.logLine("[RunAction-Ergebnis] %s ok=%v %.300q", id, res.OK, res.Output)
+	}()
 	if t == nil {
 		return opResult{OK: false, Output: "Tweak nicht gefunden: " + id}
 	}
+	if t.Admin && !a.admin {
+		return a.runElevatedSelf(id, "--run")
+	}
 	return a.runScripts([]string{t.Run}, t.Admin)
+}
+
+// applyRun fuehrt das Run-Skript eines Aktions-Tweaks direkt aus.
+// Wird von der elevated gestarteten Instanz (WinTweak.exe --run) genutzt.
+func (a *App) applyRun(id string) int {
+	t := a.findTweak(id)
+	name := id
+	if t != nil {
+		name = t.Name
+	}
+	a.logLine("\r\n[Elevated] --run %s (%s)", id, name)
+	var res opResult
+	if t == nil {
+		res = opResult{OK: false, Output: "Tweak nicht gefunden: " + id}
+	} else {
+		res = a.runScripts([]string{t.Run}, false)
+	}
+	a.logLine("[Elevated-Ergebnis] %s ok=%v %.300q", id, res.OK, res.Output)
+	if res.OK {
+		return 0
+	}
+	return 1
 }
 
 // runScripts fuehrt eine Liste von PowerShell-Skripten nacheinander aus.
@@ -279,13 +403,30 @@ func (a *App) runScripts(scripts []string, admin bool) opResult {
 // runPS fuehrt ein PowerShell-Skript aus. Bei admin=true wird es ueber sudo.exe
 // mit UAC-Elevation gestartet. Die Ausgabe wird ueber eine Temp-Datei mitgeführt,
 // da ein ueber ShellExecuteEx gestarteter Prozess keine Pipes erbt.
-func (a *App) runPS(script string, admin bool) (string, int, error) {
-	if admin && !a.admin {
-		return "", 1, fmt.Errorf("Administratorrechte erforderlich (sudo.exe nicht verfügbar oder nicht elevated)")
-	}
+func (a *App) runPS(script string, admin bool) (out string, code int, runErr error) {
+	// Jeden Aufruf samt Ergebnis in log.txt festhalten.
+	defer func() {
+		status := "OK"
+		if runErr != nil || code != 0 {
+			status = "FEHLER"
+		}
+		a.logLine("[%s] admin=%v exit=%d script=%.200q", status, admin, code, script)
+		if runErr != nil {
+			a.logLine("  runErr: %v", runErr)
+		}
+		if o := strings.TrimSpace(out); o != "" {
+			a.logLine("  output: %.500q", o)
+		}
+	}()
 
-	// Ohne Admin: direkt, Ausgabe ueber Pipes.
-	if !admin {
+	// Mit Admin: Skript + Ausgabe-Umleitung in Temp-Dateien.
+	// sudo.exe loest den UAC-Prompt aus, egal ob die App selbst elevated ist.
+	if admin {
+		if _, err := os.Stat(a.sudoPath); err != nil {
+			return "", 1, fmt.Errorf("sudo.exe nicht gefunden (erwartet neben WinTweak.exe unter %s)", a.exeDir)
+		}
+	} else {
+		// Ohne Admin: direkt, Ausgabe ueber Pipes.
 		cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
 		hideWindow(cmd)
 		var stdout, stderr strings.Builder
@@ -322,14 +463,14 @@ func (a *App) runPS(script string, admin bool) (string, int, error) {
 	var stderr strings.Builder
 	cmd.Stderr = &stderr
 	err = cmd.Run()
-	code := 0
+	code = 0
 	if exit, ok := err.(*exec.ExitError); ok {
 		code = exit.ExitCode()
 	} else if err != nil {
 		return "", 1, err
 	}
 
-	out := ""
+	out = ""
 	if b, rerr := os.ReadFile(outFile); rerr == nil {
 		out = string(b)
 	}
