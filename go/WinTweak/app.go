@@ -205,7 +205,7 @@ func (a *App) computeStates() map[string]bool {
 				defer wg.Done()
 				sem <- struct{}{}
 				defer func() { <-sem }()
-				_, code, _ := a.runPS(t.Status, false)
+				_, code, _ := a.runPS(a.subst(t.Status), false)
 				mu.Lock()
 				result[t.ID] = code == 0
 				mu.Unlock()
@@ -254,7 +254,7 @@ func (a *App) Toggle(id string) (res opResult) {
 	if t == nil {
 		return opResult{OK: false, Output: "Tweak nicht gefunden: " + id}
 	}
-	_, code, _ := a.runPS(t.Status, false)
+	_, code, _ := a.runPS(a.subst(t.Status), false)
 	scripts := t.Up
 	enable := true
 	if code == 0 && strings.TrimSpace(t.Status) != "" {
