@@ -78,6 +78,10 @@ func buildParameters(args []string) string {
 	return strings.Join(parts, " ")
 }
 
+// nShow steuert die Fensteranzeige des gestarteten Programms
+// (1 = normal, 0 = versteckt bei Aufruf mit --hide).
+var nShow int32 = swShownormal
+
 // runElevated startet program mit dem "runas"-Verb (UAC-Elevation),
 // wartet auf das Ende und liefert den Exitcode zurück.
 func runElevated(program string, args []string, dir string) (uint32, error) {
@@ -96,7 +100,7 @@ func runElevated(program string, args []string, dir string) (uint32, error) {
 		lpFile:       lpFile,
 		lpParameters: lpParameters,
 		lpDirectory:  lpDirectory,
-		nShow:        swShownormal,
+		nShow:        nShow,
 	}
 
 	r, _, callErr := procShellExecuteEx.Call(uintptr(unsafe.Pointer(&sei)))
@@ -137,6 +141,14 @@ func main() {
 	case "-h", "--help", "/?", "-?":
 		usage()
 		return
+	case "--hide":
+		// Verstecktes Fenster (z.B. fuer Aufrufe aus GUI-Programmen).
+		nShow = 0 // SW_HIDE
+		args = args[1:]
+		if len(args) == 0 {
+			usage()
+			os.Exit(1)
+		}
 	case "--":
 		args = args[1:]
 		if len(args) == 0 {

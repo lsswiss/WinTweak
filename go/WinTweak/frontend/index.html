@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WinTweak</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>WinTweak</h1>
+  </header>
+
+  <main id="content"></main>
+
+  <div id="statusbar">
+    <span id="status-text">Lade Tweaks …</span>
+  </div>
+
+  <div id="busy-overlay" hidden>
+    <div class="busy-box">
+      <div class="spinner"></div>
+      <div id="busy-text">Bitte warten …</div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

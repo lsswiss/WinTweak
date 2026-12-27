@@ -1,0 +1,6 @@
+.toolchain/
+WinTweak.exe
+sudo.exe
+tweaks.json
+go/WinTweak/build/
+go/WinTweak/WinTweak.exe
