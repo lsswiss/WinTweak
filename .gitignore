@@ -6,3 +6,4 @@ log.txt
 go/WinTweak/build/
 go/WinTweak/WinTweak.exe
 go/WinTweak/log.txt
+/go/WinTweak/*.bak

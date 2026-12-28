@@ -406,11 +406,11 @@
         {
           "id": "appxcleanup",
           "name": "Ungenutzte Modern-Apps entfernen",
-          "desc": "Entfernt alle AppX-Pakete (Modern Apps) für alle Benutzer und gibt Speicherplatz frei. Paint und der Microsoft Store bleiben installiert. Vorsicht: Nicht rückgängig machbar! Sie müssen danach fehlende Apps über den Microsoft Store wieder installieren.",
+          "desc": "Entfernt alle AppX-Pakete (Modern Apps) für alle Benutzer und gibt Speicherplatz frei. Paint, Microsoft Store, Fotos, Rechner und Editor (Notepad) bleiben installiert. Vorsicht: Nicht rückgängig machbar! Sie müssen danach fehlende Apps über den Microsoft Store wieder installieren.",
           "rating": 2,
           "admin": true,
           "action": true,
-          "run": "Get-AppxPackage -AllUsers | Where-Object { $_.Name -notin 'Microsoft.Paint','Microsoft.WindowsStore' } | Remove-AppxPackage"
+          "run": "Get-AppxPackage -AllUsers | Where-Object { $_.Name -notin 'Microsoft.Paint','Microsoft.WindowsStore','Microsoft.Windows.Photos','Microsoft.WindowsCalculator','Microsoft.Windows.Notepad' } | Remove-AppxPackage"
         },
         {
           "id": "energyreport",
