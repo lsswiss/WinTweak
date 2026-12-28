@@ -1,0 +1,443 @@
+{
+  "categories": [
+    {
+      "title": "Windows Explorer",
+      "tweaks": [
+        {
+          "id": "copypath",
+          "name": "Menü-Eintrag „Pfad kopieren“ im Explorer",
+          "desc": "Fügt dem Explorer-Menü den Eintrag „Copy Path“ hinzu. Kopiert den Pfad des aktiven Ordners in die Zwischenablage.",
+          "rating": 5,
+          "admin": true,
+          "status": "reg query \"HKCR\\Directory\\Background\\shell\\X_CopyPath\" | Out-Null; exit $LASTEXITCODE",
+          "up": [
+            "Copy-Item \"{{ExeDir}}\\replaceslop-gocopypath.exe\" \"$env:SystemRoot\\\" -Force",
+            "reg add \"HKCR\\Directory\\Background\\shell\\X_CopyPath\" /ve /d \"Copy Path\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\Background\\shell\\X_CopyPath\\command\" /ve /d \"replaceslop-gocopypath.exe \"\"%V\"\"\" /f | Out-Null"
+          ],
+          "down": [
+            "reg delete \"HKCR\\Directory\\Background\\shell\\X_CopyPath\" /f | Out-Null",
+            "Remove-Item \"$env:SystemRoot\\replaceslop-gocopypath.exe\" -Force -EA SilentlyContinue | Out-Null"
+          ]
+        },
+        {
+          "id": "cmdmenu",
+          "name": "Menü-Einträge „Eingabeaufforderung“ und „PowerShell“",
+          "desc": "Fügt dem Explorer-Kontextmenü Untermenüs für Eingabeaufforderung und PowerShell (auch als Administrator) hinzu.",
+          "rating": 3,
+          "admin": true,
+          "status": "reg query \"HKCR\\Directory\\shell\\01MenuCmd\" | Out-Null; exit $LASTEXITCODE",
+          "up": [
+            "reg add \"HKCR\\Directory\\shell\\01MenuCmd\" /v MUIVerb /d \"Eingabeaufforderung\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\shell\\01MenuCmd\" /v Icon /d \"cmd.exe\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\shell\\01MenuCmd\" /v ExtendedSubCommandsKey /d \"Directory\\ContextMenus\\MenuCmd\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\background\\shell\\01MenuCmd\" /v MUIVerb /d \"Eingabeaufforderung\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\background\\shell\\01MenuCmd\" /v Icon /d \"cmd.exe\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\background\\shell\\01MenuCmd\" /v ExtendedSubCommandsKey /d \"Directory\\ContextMenus\\MenuCmd\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\ContextMenus\\MenuCmd\\shell\\open\" /v MUIVerb /d \"Eingabeaufforderung\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\ContextMenus\\MenuCmd\\shell\\open\" /v Icon /d \"cmd.exe\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\ContextMenus\\MenuCmd\\shell\\open\\command\" /ve /d \"cmd.exe /s /k pushd \"\"%V\"\"\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\ContextMenus\\MenuCmd\\shell\\runas\" /v MUIVerb /d \"Eingabeaufforderung (Admin)\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\ContextMenus\\MenuCmd\\shell\\runas\" /v Icon /d \"cmd.exe\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\ContextMenus\\MenuCmd\\shell\\runas\" /v HasLUAShield /d \"\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\ContextMenus\\MenuCmd\\shell\\runas\\command\" /ve /d \"cmd.exe /s /k pushd \"\"%V\"\"\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\shell\\02MenuPowerShell\" /v MUIVerb /d \"PowerShell\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\shell\\02MenuPowerShell\" /v Icon /d \"powershell.exe\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\shell\\02MenuPowerShell\" /v ExtendedSubCommandsKey /d \"Directory\\ContextMenus\\MenuPowerShell\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\background\\shell\\02MenuPowerShell\" /v MUIVerb /d \"PowerShell\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\background\\shell\\02MenuPowerShell\" /v Icon /d \"powershell.exe\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\background\\shell\\02MenuPowerShell\" /v ExtendedSubCommandsKey /d \"Directory\\ContextMenus\\MenuPowerShell\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\ContextMenus\\MenuPowerShell\\shell\\open\" /v MUIVerb /d \"PowerShell\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\ContextMenus\\MenuPowerShell\\shell\\open\" /v Icon /d \"powershell.exe\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\ContextMenus\\MenuPowerShell\\shell\\open\\command\" /ve /d \"powershell.exe -noexit -command Set-Location '%V'\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\ContextMenus\\MenuPowerShell\\shell\\runas\" /v MUIVerb /d \"PowerShell (Admin)\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\ContextMenus\\MenuPowerShell\\shell\\runas\" /v Icon /d \"powershell.exe\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\ContextMenus\\MenuPowerShell\\shell\\runas\" /v HasLUAShield /d \"\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\ContextMenus\\MenuPowerShell\\shell\\runas\\command\" /ve /d \"powershell.exe -noexit -command Set-Location '%V'\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\shell\\cmd\" /v Extended /d \"\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\background\\shell\\cmd\" /v Extended /d \"\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\shell\\Powershell\" /v Extended /d \"\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\background\\shell\\Powershell\" /v Extended /d \"\" /f | Out-Null"
+          ],
+          "down": [
+            "reg delete \"HKCR\\Directory\\shell\\01MenuCmd\" /f | Out-Null",
+            "reg delete \"HKCR\\Directory\\background\\shell\\01MenuCmd\" /f | Out-Null",
+            "reg delete \"HKCR\\Directory\\shell\\02MenuPowerShell\" /f | Out-Null",
+            "reg delete \"HKCR\\Directory\\background\\shell\\02MenuPowerShell\" /f | Out-Null",
+            "reg delete \"HKCR\\Directory\\ContextMenus\\MenuCmd\" /f | Out-Null",
+            "reg delete \"HKCR\\Directory\\ContextMenus\\MenuPowerShell\" /f | Out-Null",
+            "reg delete \"HKCR\\Directory\\shell\\cmd\" /v Extended /f | Out-Null",
+            "reg delete \"HKCR\\Directory\\background\\shell\\cmd\" /v Extended /f | Out-Null",
+            "reg delete \"HKCR\\Directory\\shell\\Powershell\" /v Extended /f | Out-Null",
+            "reg delete \"HKCR\\Directory\\background\\shell\\Powershell\" /v Extended /f | Out-Null"
+          ]
+        },
+        {
+          "id": "terminal",
+          "name": "Menü-Eintrag „In Windows Terminal öffnen“",
+          "desc": "Öffnet Windows Terminal im aktiven Ordner. Installiert Windows Terminal bei Bedarf automatisch via winget.",
+          "rating": 3,
+          "admin": true,
+          "status": "reg query \"HKCR\\Directory\\Background\\shell\\wt\" | Out-Null; exit $LASTEXITCODE",
+          "up": [
+            "if (-not (Get-Command wt.exe -ErrorAction SilentlyContinue)) { if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { Write-Output 'Windows Terminal (wt.exe) fehlt und winget ist nicht verfügbar. Bitte Windows Terminal manuell installieren (z. B. von https://apps.microsoft.com/detail/9N0DX20HK701).'; exit 1 }; winget install --id Microsoft.WindowsTerminal -e --accept-package-agreements --accept-source-agreements --disable-interactivity | Out-Null; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }",
+            "reg add \"HKCR\\Directory\\Background\\shell\\wt\" /ve /d \"In Windows Terminal öffnen\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\Background\\shell\\wt\\command\" /ve /d 'wt.exe -d \"%V.\"' /f | Out-Null"
+          ],
+          "down": [
+            "reg delete \"HKCR\\Directory\\Background\\shell\\wt\" /f | Out-Null"
+          ]
+        },
+        {
+          "id": "onlydrives",
+          "name": "Unter „Mein PC“ keine Ordner anzeigen",
+          "desc": "Zeigt unter „Dieser PC“ nur noch die Laufwerke an. Entfernt 3D-Objekte, Dokumente, Downloads, Musik, Bilder, Videos, Desktop und Papierkorb.",
+          "rating": 5,
+          "admin": true,
+          "status": "reg query \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}\" | Out-Null; if ($LASTEXITCODE -ne 0) { exit 0 } else { exit 1 }",
+          "up": [
+            "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{0DB7E03F-FC29-4DC6-9020-FF41B59E513A}\" /f | Out-Null",
+            "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{D3162B92-9365-467A-956B-92703ACA08AF}\" /f | Out-Null",
+            "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{088e3905-0323-4b02-9826-5d99428e115f}\" /f | Out-Null",
+            "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{3dfdf296-dbec-4fb4-81d1-6a3438bcf4de}\" /f | Out-Null",
+            "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{24ad3ad4-a569-4530-98e1-ab02f9417aa8}\" /f | Out-Null",
+            "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{f86fa3ab-70d2-4fc7-9c99-fcbf05467f3a}\" /f | Out-Null",
+            "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}\" /f | Out-Null",
+            "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{645FF040-5081-101B-9F08-00AA002F954E}\" /f | Out-Null"
+          ],
+          "down": [
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{0DB7E03F-FC29-4DC6-9020-FF41B59E513A}\" /f | Out-Null",
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{D3162B92-9365-467A-956B-92703ACA08AF}\" /f | Out-Null",
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{088e3905-0323-4b02-9826-5d99428e115f}\" /f | Out-Null",
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{3dfdf296-dbec-4fb4-81d1-6a3438bcf4de}\" /f | Out-Null",
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{24ad3ad4-a569-4530-98e1-ab02f9417aa8}\" /f | Out-Null",
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{f86fa3ab-70d2-4fc7-9c99-fcbf05467f3a}\" /f | Out-Null",
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{B4BFCC3A-DB2C-424C-B029-7FE99A87C641}\" /f | Out-Null",
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{645FF040-5081-101B-9F08-00AA002F954E}\" /f | Out-Null"
+          ]
+        },
+        {
+          "id": "downloads-pc",
+          "name": "Unter „Mein PC“ den Download-Ordner anzeigen",
+          "desc": "Zeigt den Downloads-Ordner in der Ansicht „Dieser PC“ an.",
+          "rating": 3,
+          "admin": true,
+          "status": "reg query \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{088e3905-0323-4b02-9826-5d99428e115f}\" | Out-Null; exit $LASTEXITCODE",
+          "up": [
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{088e3905-0323-4b02-9826-5d99428e115f}\" /f | Out-Null",
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{088e3905-0323-4b02-9826-5d99428e115f}\" /v HiddenByDefault /t REG_DWORD /d 0 /f | Out-Null"
+          ],
+          "down": [
+            "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{088e3905-0323-4b02-9826-5d99428e115f}\" /f | Out-Null"
+          ]
+        },
+        {
+          "id": "recyclebin-pc",
+          "name": "Unter „Mein PC“ den Papierkorb anzeigen",
+          "desc": "Zeigt den Papierkorb in der Ansicht „Dieser PC“ an.",
+          "rating": 4,
+          "admin": true,
+          "status": "reg query \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{645FF040-5081-101B-9F08-00AA002F954E}\" | Out-Null; exit $LASTEXITCODE",
+          "up": [
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{645FF040-5081-101B-9F08-00AA002F954E}\" /f | Out-Null"
+          ],
+          "down": [
+            "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MyComputer\\NameSpace\\{645FF040-5081-101B-9F08-00AA002F954E}\" /f | Out-Null"
+          ]
+        },
+        {
+          "id": "snapassist",
+          "name": "Verhalten beim Fenster verschieben wie gewohnt",
+          "desc": "Deaktiviert nur die Snap-Assist-Vorschläge („Welches Fenster daneben?“) beim Andocken von Fenstern. Das Einrasten selbst (WIN+Pfeiltasten, Ränder) bleibt aktiv. Der Explorer wird neu gestartet.",
+          "rating": 3,
+          "admin": false,
+          "status": "$v = (Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name SnapAssist -EA SilentlyContinue).SnapAssist; if ($v -eq 0) { exit 0 } else { exit 1 }",
+          "up": [
+            "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\" /v SnapAssist /t REG_DWORD /d 0 /f | Out-Null",
+            "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\" /v EnableSnapAssistFlyout /t REG_DWORD /d 1 /f | Out-Null",
+            "reg add \"HKCU\\Control Panel\\Desktop\" /v WindowArrangementActive /t REG_SZ /d 1 /f | Out-Null",
+            "taskkill /f /im explorer.exe | Out-Null; Start-Sleep -Milliseconds 500; Start-Process explorer.exe"
+          ],
+          "down": [
+            "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\" /v SnapAssist /t REG_DWORD /d 1 /f | Out-Null",
+            "reg add \"HKCU\\Control Panel\\Desktop\" /v WindowArrangementActive /t REG_SZ /d 1 /f | Out-Null",
+            "taskkill /f /im explorer.exe | Out-Null; Start-Sleep -Milliseconds 500; Start-Process explorer.exe"
+          ]
+        },
+        {
+          "id": "homegallery",
+          "name": "HOME und GALLERY entfernen, Startansicht auf „Dieser PC“",
+          "desc": "Entfernt HOME und GALERIE aus dem Explorer und stellt die Startansicht auf Dieser PC. Der Explorer wird neu gestartet.",
+          "rating": 4,
+          "admin": true,
+          "status": "$v = (Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name LaunchTo -EA SilentlyContinue).LaunchTo; if ($v -eq 1) { exit 0 } else { exit 1 }",
+          "up": [
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\" /v HubMode /t REG_DWORD /d 1 /f | Out-Null",
+            "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Desktop\\NameSpace\\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}\" /f | Out-Null",
+            "reg add \"HKCU\\Software\\Classes\\CLSID\\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}\" /v System.IsPinnedToNameSpaceTree /t REG_DWORD /d 0 /f | Out-Null",
+            "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\" /v ShowGallery /t REG_DWORD /d 0 /f | Out-Null",
+            "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Desktop\\NameSpace\\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}\" /f | Out-Null",
+            "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\" /v LaunchTo /t REG_DWORD /d 1 /f | Out-Null",
+            "taskkill /f /im explorer.exe | Out-Null; Start-Sleep -Milliseconds 500; Start-Process explorer.exe"
+          ],
+          "down": [
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\" /v HubMode /t REG_DWORD /d 0 /f | Out-Null",
+            "reg add \"HKCU\\Software\\Classes\\CLSID\\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}\" /v System.IsPinnedToNameSpaceTree /t REG_DWORD /d 1 /f | Out-Null",
+            "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\" /v ShowGallery /t REG_DWORD /d 1 /f | Out-Null",
+            "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\" /v LaunchTo /t REG_DWORD /d 2 /f | Out-Null",
+            "taskkill /f /im explorer.exe | Out-Null; Start-Sleep -Milliseconds 500; Start-Process explorer.exe"
+          ]
+        },
+        {
+          "id": "cleanmenu",
+          "name": "Kontextmenü aufräumen",
+          "desc": "Entfernt überflüssige Einträge aus dem Kontextmenü: „Senden an“, „Freigeben“, Vorgängerversionen, WinRAR/7-Zip, Adobe Acrobat, TreeSize, „Zu Favoriten hinzufügen“.",
+          "rating": 3,
+          "admin": true,
+          "status": "$o = reg query \"HKCR\\AllFilesystemObjects\\shellex\\ContextMenuHandlers\\SendTo\" /ve 2>$null; if ($o -match 'REG_SZ\\s*$') { exit 0 } else { exit 1 }",
+          "up": [
+            "reg add \"HKCR\\AllFilesystemObjects\\shellex\\ContextMenuHandlers\\SendTo\" /ve /d \"\" /f | Out-Null",
+            "reg delete \"HKCR\\Directory\\shellex\\ContextMenuHandlers\\Sharing\" /f | Out-Null",
+            "reg delete \"HKCR\\*\\shellex\\ContextMenuHandlers\\Sharing\" /f | Out-Null",
+            "reg delete \"HKCR\\Directory\\shellex\\ContextMenuHandlers\\Adobe.Acrobat.ContextMenu\" /f | Out-Null",
+            "reg delete \"HKCR\\*\\shellex\\ContextMenuHandlers\\Adobe.Acrobat.ContextMenu\" /f | Out-Null",
+            "reg delete \"HKCR\\Folder\\shellex\\ContextMenuHandlers\\Adobe.Acrobat.ContextMenu\" /f | Out-Null",
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Shell Extensions\\Blocked\" /v \"{596AB062-B4D2-4215-9F74-E9109B0A8153}\" /d \"\" /f | Out-Null",
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Shell Extensions\\Blocked\" /v \"{b455f46e-5410-4b8a-b9a3-38859235140e}\" /d \"\" /f | Out-Null",
+            "reg delete \"HKCR\\*\\shellex\\ContextMenuHandlers\\WinRAR\" /f | Out-Null",
+            "reg delete \"HKCR\\Directory\\shellex\\ContextMenuHandlers\\WinRAR\" /f | Out-Null",
+            "reg delete \"HKCR\\*\\shellex\\ContextMenuHandlers\\7-Zip\" /f | Out-Null",
+            "reg delete \"HKCR\\Directory\\shellex\\ContextMenuHandlers\\7-Zip\" /f | Out-Null",
+            "reg delete \"HKCR\\Directory\\shell\\TreeSize Free\" /f | Out-Null",
+            "reg delete \"HKCR\\Drive\\shell\\TreeSize Free\" /f | Out-Null",
+            "reg delete \"HKCU\\Software\\Classes\\Folder\\shell\\TreeSize Free\" /f | Out-Null",
+            "reg delete \"HKCU\\Software\\Classes\\Directory\\Background\\shell\\TreeSize Free\" /f | Out-Null",
+            "reg delete \"HKCU\\Software\\Classes\\Directory\\shell\\TreeSize Free\" /f | Out-Null",
+            "reg delete \"HKLM\\SOFTWARE\\Classes\\Directory\\Background\\shell\\TreeSize Free\" /f | Out-Null"
+          ],
+          "down": [
+            "reg add \"HKCR\\AllFilesystemObjects\\shellex\\ContextMenuHandlers\\SendTo\" /ve /d \"{7BA4C740-9E81-11CF-99D3-00AA004AE837}\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\shellex\\ContextMenuHandlers\\Sharing\" /ve /d \"\" /f | Out-Null",
+            "reg add \"HKCR\\*\\shellex\\ContextMenuHandlers\\Sharing\" /ve /d \"\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\shellex\\ContextMenuHandlers\\WinRAR\" /ve /d \"\" /f | Out-Null",
+            "reg add \"HKCR\\*\\shellex\\ContextMenuHandlers\\WinRAR\" /ve /d \"\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\shellex\\ContextMenuHandlers\\7-Zip\" /ve /d \"\" /f | Out-Null",
+            "reg add \"HKCR\\*\\shellex\\ContextMenuHandlers\\7-Zip\" /ve /d \"\" /f | Out-Null",
+            "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Shell Extensions\\Blocked\" /v \"{596AB062-B4D2-4215-9F74-E9109B0A8153}\" /f | Out-Null",
+            "reg delete \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Shell Extensions\\Blocked\" /v \"{b455f46e-5410-4b8a-b9a3-38859235140e}\" /f | Out-Null"
+          ]
+        },
+        {
+          "id": "classicmenu",
+          "name": "Klassisches Kontextmenü (doppeltes Menü entfernen)",
+          "desc": "Zeigt beim Rechtsklick wieder das klassische, vollständige Menü statt des kompakten Windows-11-Menüs. Nach dem Einschalten Windows neu starten.",
+          "rating": 4,
+          "admin": true,
+          "status": "$o = & '{{ExeDir}}\\vivetool\\ViVeTool.exe' /query /id:60813048 2>$null | Out-String; $shim = Test-Path 'Registry::HKEY_CURRENT_USER\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32'; if ($o -match 'State\\s*:\\s*Disabled' -or $shim) { exit 0 } else { exit 1 }",
+          "up": [
+            "& '{{ExeDir}}\\vivetool\\ViVeTool.exe' /disable /id:60813048,61934903,49453572 2>$null | Out-Null; exit 0",
+            "reg add \"HKCU\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32\" /f /ve | Out-Null",
+            "Stop-Process -Name explorer -Force -EA SilentlyContinue; Start-Sleep -Seconds 1; Start-Process explorer.exe"
+          ],
+          "down": [
+            "& '{{ExeDir}}\\vivetool\\ViVeTool.exe' /reset /id:60813048,61934903,49453572 2>$null | Out-Null; exit 0",
+            "reg delete \"HKCU\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\" /f | Out-Null",
+            "Stop-Process -Name explorer -Force -EA SilentlyContinue; Start-Sleep -Seconds 1; Start-Process explorer.exe"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Windows allgemein",
+      "tweaks": [
+        {
+          "id": "autoplay",
+          "name": "Auto-Popup beim Anschluss von USB deaktivieren",
+          "desc": "Unterdrückt das automatische Popup von AutoPlay beim Anschluss von USB-Geräten.",
+          "rating": 3,
+          "admin": true,
+          "status": "$v = (Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\AutoplayHandlers' -Name DisableAutoplay -EA SilentlyContinue).DisableAutoplay; if ($v -eq 1) { exit 0 } else { exit 1 }",
+          "up": [
+            "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\AutoplayHandlers\" /v DisableAutoplay /t REG_DWORD /d 1 /f | Out-Null",
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\" /v NoDriveTypeAutoRun /t REG_DWORD /d 0xFF /f | Out-Null"
+          ],
+          "down": [
+            "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\AutoplayHandlers\" /v DisableAutoplay /t REG_DWORD /d 0 /f | Out-Null",
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\" /v NoDriveTypeAutoRun /t REG_DWORD /d 0x91 /f | Out-Null"
+          ]
+        },
+        {
+          "id": "scrollbar",
+          "name": "Breitere Scrollbalken",
+          "desc": "Vergössert die Breite der Scrollbalken, damit sie besser mit der Maus zu treffen sind. Abmeldung nötig, damit es überall greift.",
+          "rating": 2,
+          "admin": false,
+          "status": "$v = (Get-ItemProperty 'HKCU:\\Control Panel\\Desktop\\WindowMetrics' -Name ScrollWidth -EA SilentlyContinue).ScrollWidth; if ($v -eq '-400') { exit 0 } else { exit 1 }",
+          "up": [
+            "reg add \"HKCU\\Control Panel\\Desktop\\WindowMetrics\" /v ScrollWidth /t REG_SZ /d -400 /f | Out-Null",
+            "reg add \"HKCU\\Control Panel\\Desktop\\WindowMetrics\" /v ScrollHeight /t REG_SZ /d -400 /f | Out-Null"
+          ],
+          "down": [
+            "reg add \"HKCU\\Control Panel\\Desktop\\WindowMetrics\" /v ScrollWidth /t REG_SZ /d -255 /f | Out-Null",
+            "reg add \"HKCU\\Control Panel\\Desktop\\WindowMetrics\" /v ScrollHeight /t REG_SZ /d -255 /f | Out-Null"
+          ]
+        },
+        {
+          "id": "lastactiveclick",
+          "name": "Last Active Click in der Taskleiste",
+          "desc": "Ein Klick auf ein gruppiertes Taskleisten-Icon öffnet direkt das zuletzt aktive Fenster statt der Mini-Vorschau. Der Explorer wird neu gestartet.",
+          "rating": 4,
+          "admin": false,
+          "status": "$v = (Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name LastActiveClick -EA SilentlyContinue).LastActiveClick; if ($v -eq 1) { exit 0 } else { exit 1 }",
+          "up": [
+            "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\" /v LastActiveClick /t REG_DWORD /d 1 /f | Out-Null",
+            "taskkill /f /im explorer.exe | Out-Null; Start-Sleep -Milliseconds 500; Start-Process explorer.exe"
+          ],
+          "down": [
+            "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\" /v LastActiveClick /t REG_DWORD /d 0 /f | Out-Null",
+            "taskkill /f /im explorer.exe | Out-Null; Start-Sleep -Milliseconds 500; Start-Process explorer.exe"
+          ]
+        },
+        {
+          "id": "taskbarsearch",
+          "name": "Suchen-Button in der Taskleiste entfernen",
+          "desc": "Blendet das Suchfeld bzw. den Such-Button in der Taskleiste aus. Die Suche bleibt über die Windows-Taste erreichbar. Der Explorer wird neu gestartet.",
+          "rating": 3,
+          "admin": false,
+          "status": "$v = (Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search' -Name SearchboxTaskbarMode -EA SilentlyContinue).SearchboxTaskbarMode; if ($v -eq 0) { exit 0 } else { exit 1 }",
+          "up": [
+            "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search\" /v SearchboxTaskbarMode /t REG_DWORD /d 0 /f | Out-Null",
+            "taskkill /f /im explorer.exe | Out-Null; Start-Sleep -Milliseconds 500; Start-Process explorer.exe"
+          ],
+          "down": [
+            "reg add \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search\" /v SearchboxTaskbarMode /t REG_DWORD /d 2 /f | Out-Null",
+            "taskkill /f /im explorer.exe | Out-Null; Start-Sleep -Milliseconds 500; Start-Process explorer.exe"
+          ]
+        },
+        {
+          "id": "waketimers",
+          "name": "Aufwecken durch Wake-Timer verhindern",
+          "desc": "Verhindert, dass Windows aus dem Schlaf aufwacht – der Laptop bleibt in der Tasche aus und entlädt den Akku nicht.",
+          "rating": 3,
+          "admin": true,
+          "status": "$v = (Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Controls\\Power' -Name ActiveWakeTimer -EA SilentlyContinue).ActiveWakeTimer; if ($v -eq 0) { exit 0 } else { exit 1 }",
+          "up": [
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Controls\\Power\" /v ActiveWakeTimer /t REG_DWORD /d 0 /f | Out-Null",
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Controls\\Power\" /v InactiveWakeTimer /t REG_DWORD /d 0 /f | Out-Null"
+          ],
+          "down": [
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Controls\\Power\" /v ActiveWakeTimer /t REG_DWORD /d 1 /f | Out-Null",
+            "reg add \"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Controls\\Power\" /v InactiveWakeTimer /t REG_DWORD /d 1 /f | Out-Null"
+          ]
+        },
+        {
+          "id": "copilot",
+          "name": "Copilot deinstallieren",
+          "desc": "Entfernt die Apps „Copilot“ und „Microsoft 365 Copilot“ für alle Benutzer und verhindert die Installation bei neuen Benutzerkonten.",
+          "rating": 4,
+          "admin": true,
+          "status": "if (Get-AppxPackage | Where-Object { $_.Name -in 'Microsoft.Copilot','Microsoft.MicrosoftOfficeHub' }) { exit 1 } else { exit 0 }",
+          "up": [
+            "$ErrorActionPreference = 'Stop'; $n = 'Microsoft.Copilot','Microsoft.MicrosoftOfficeHub'; try { Get-AppxProvisionedPackage -Online | Where-Object { $_.DisplayName -in $n } | Remove-AppxProvisionedPackage -Online | Out-Null; Get-AppxPackage -AllUsers | Where-Object { $_.Name -in $n } | Remove-AppxPackage -AllUsers; exit 0 } catch { \"$_\"; exit 1 }"
+          ],
+          "down": [
+            "if (-not (Get-AppxPackage -Name 'Microsoft.Copilot')) { winget install --id 9NHT9RB2F4HD --source msstore --silent --disable-interactivity --accept-package-agreements --accept-source-agreements; exit $LASTEXITCODE }; exit 0",
+            "if (-not (Get-AppxPackage -Name 'Microsoft.MicrosoftOfficeHub')) { winget install --id 9WZDNCRD29V9 --source msstore --silent --disable-interactivity --accept-package-agreements --accept-source-agreements; exit $LASTEXITCODE }; exit 0"
+          ]
+        },
+        {
+          "id": "ps1assoc",
+          "name": ".ps1-Dateien mit PowerShell verknüpfen",
+          "desc": "Ein Doppelklick auf .ps1-Dateien führt das Skript mit PowerShell aus (ExecutionPolicy Bypass).",
+          "rating": 2,
+          "admin": false,
+          "status": "$v = (Get-ItemProperty 'HKCU:\\Software\\Classes\\.ps1' -Name '(Default)' -EA SilentlyContinue).'(Default)'; if ($v -eq 'Microsoft.PowerShellScript.1') { exit 0 } else { exit 1 }",
+          "up": [
+            "reg add \"HKCU\\Software\\Classes\\.ps1\" /ve /d \"Microsoft.PowerShellScript.1\" /f | Out-Null",
+            "reg add \"HKCU\\Software\\Classes\\Microsoft.PowerShellScript.1\\Shell\\Open\\Command\" /ve /d \"\"\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\"\" -ExecutionPolicy Bypass -File \"\"%%1\"\"\" /f | Out-Null"
+          ],
+          "down": [
+            "reg delete \"HKCU\\Software\\Classes\\Microsoft.PowerShellScript.1\" /f | Out-Null",
+            "reg delete \"HKCU\\Software\\Classes\\.ps1\" /ve /f | Out-Null"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Entwickler",
+      "tweaks": [
+        {
+          "id": "sudo",
+          "name": "Sudo aktivieren",
+          "desc": "Aktiviert den eingebauten sudo-Befehl von Windows 11 (ab 24H2 bzw. Build 26052), damit Befehle direkt aus der normalen Konsole mit erweiterten Rechten laufen – ohne separates Admin-Fenster.",
+          "rating": 4,
+          "admin": true,
+          "status": "$v = (Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Sudo' -Name Enabled -EA SilentlyContinue).Enabled; if (($v -band 1) -eq 1) { exit 0 } else { exit 1 }",
+          "up": [
+            "if (-not (Get-Command sudo.exe -EA SilentlyContinue)) { Write-Output 'sudo.exe ist auf diesem System nicht verfügbar (erst ab Windows 11 Build 26052).'; exit 1 }; sudo config --enable enable | Out-Null; exit $LASTEXITCODE"
+          ],
+          "down": [
+            "if (-not (Get-Command sudo.exe -EA SilentlyContinue)) { exit 0 }; sudo config --enable disable | Out-Null; exit $LASTEXITCODE"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Werkzeuge",
+      "tweaks": [
+        {
+          "id": "keyboardlang",
+          "name": "Überflüssige Tastatur-Sprachen entfernen",
+          "desc": "Reduziert die Sprachliste auf die aktuelle Kultur, damit keine überflüssigen Sprachen mehr in der Taskleiste landen.",
+          "rating": 2,
+          "admin": false,
+          "action": true,
+          "run": "$c=(Get-Culture).Name; Set-WinSystemLocale $c; Set-WinUILanguageOverride -Language $c; Set-WinUserLanguageList $c -Force; Set-Culture $c; reg delete 'HKCU\\Keyboard Layout\\Preload' /f | Out-Null; reg add 'HKCU\\Keyboard Layout\\Preload' | Out-Null"
+        },
+        {
+          "id": "appxcleanup",
+          "name": "Ungenutzte Modern-Apps entfernen",
+          "desc": "Entfernt alle AppX-Pakete (Modern Apps) für alle Benutzer und gibt Speicherplatz frei. Paint und der Microsoft Store bleiben installiert. Vorsicht: Nicht rückgängig machbar! Sie müssen danach fehlende Apps über den Microsoft Store wieder installieren.",
+          "rating": 2,
+          "admin": true,
+          "action": true,
+          "run": "Get-AppxPackage -AllUsers | Where-Object { $_.Name -notin 'Microsoft.Paint','Microsoft.WindowsStore' } | Remove-AppxPackage"
+        },
+        {
+          "id": "energyreport",
+          "name": "Energy-Report erzeugen",
+          "desc": "Erstellt einen Energie-Effizienz-Bericht (powercfg /energy, ca. 10 Sekunden Messung) und öffnet ihn im Browser.",
+          "rating": 3,
+          "admin": true,
+          "action": true,
+          "run": "powercfg /energy /output \"$env:TEMP\\WinTweak-EnergyReport.html\" /duration 5 | Out-Null; if ($LASTEXITCODE -eq 0) { Invoke-Item \"$env:TEMP\\WinTweak-EnergyReport.html\" } else { exit 1 }"
+        },
+        {
+          "id": "cpupigs",
+          "name": "CPU-Energiefresser anzeigen",
+          "desc": "Misst die aktuelle CPU-Auslastung aller Prozesse und zeigt die drei Prozesse mit der höchsten Last.",
+          "rating": 2,
+          "admin": false,
+          "action": true,
+          "run": "$s = Get-Counter '\\Process(*)\\% Processor Time' -EA SilentlyContinue | ForEach-Object { $_.CounterSamples } | Where-Object { $_.InstanceName -notin @('_total','idle') } | Sort-Object CookedValue -Descending | Select-Object -First 3; if ($s) { $s | ForEach-Object { '{0}: {1:N1} %' -f $_.InstanceName, $_.CookedValue } | Out-String } else { 'Keine Daten verfügbar.' }"
+        },
+        {
+          "id": "webptopng",
+          "name": "Kontextmenü: WebP in PNG konvertieren",
+          "desc": "Fügt .webp-Dateien den Eintrag „In PNG konvertieren“ hinzu. Benötigt ffmpeg.exe im PATH.",
+          "rating": 2,
+          "admin": false,
+          "status": "if (Test-Path 'Registry::HKEY_CURRENT_USER\\Software\\Classes\\SystemFileAssociations\\.webp\\shell\\ConvertToPNG') { exit 0 } else { exit 1 }",
+          "up": [
+            "New-Item -Path 'HKCU:\\Software\\Classes\\SystemFileAssociations\\.webp\\shell\\ConvertToPNG' -Value 'In PNG konvertieren' -Force | Out-Null",
+            "New-ItemProperty -Path 'HKCU:\\Software\\Classes\\SystemFileAssociations\\.webp\\shell\\ConvertToPNG' -Name Icon -Value 'imageres.dll,-68' -Force | Out-Null",
+            "$cmd = @'\npowershell.exe -NoProfile -WindowStyle Hidden -Command \"$p='%1'; $t=[IO.Path]::GetTempFileName(); $tp=$t+'.png'; & ffmpeg.exe -y -loglevel error -i $p -frames:v 1 -update 1 $tp; Move-Item $tp ([IO.Path]::ChangeExtension($p,'png')) -Force; Remove-Item $t\"\n'@\nNew-Item -Path 'HKCU:\\Software\\Classes\\SystemFileAssociations\\.webp\\shell\\ConvertToPNG\\command' -Value $cmd -Force | Out-Null"
+          ],
+          "down": [
+            "reg delete \"HKCU\\Software\\Classes\\SystemFileAssociations\\.webp\\shell\\ConvertToPNG\" /f | Out-Null"
+          ]
+        }
+      ]
+    }
+  ]
+}
