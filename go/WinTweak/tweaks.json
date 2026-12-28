@@ -386,6 +386,15 @@
       "title": "Werkzeuge",
       "tweaks": [
         {
+          "id": "langmeierbackup",
+          "name": "Datensicherungs-Programm installieren",
+          "desc": "Lädt ein Datensicherungs-Programm (Langmeier Backup) herunter und startet den Installations-Assistenten um automatische Datensicherungen auszuführen.",
+          "rating": 5,
+          "admin": true,
+          "action": true,
+          "run": "$exe = Join-Path $env:TEMP 'langmeier_backup_ml.exe'; try { Invoke-WebRequest -Uri 'https://langmeier-software.com/download/langmeier_backup_ml.exe' -OutFile $exe -UseBasicParsing } catch { \"$_\"; exit 1 }; $p = Start-Process -FilePath $exe -Wait -PassThru; $code = $p.ExitCode; Remove-Item $exe -Force -EA SilentlyContinue | Out-Null; if ($code -in 0, 3010) { exit 0 } else { exit $code }"
+        },
+        {
           "id": "keyboardlang",
           "name": "Überflüssige Tastatur-Sprachen entfernen",
           "desc": "Reduziert die Sprachliste auf die aktuelle Kultur, damit keine überflüssigen Sprachen mehr in der Taskleiste landen.",
