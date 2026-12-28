@@ -424,11 +424,12 @@
         {
           "id": "webptopng",
           "name": "Kontextmenü: WebP in PNG konvertieren",
-          "desc": "Fügt .webp-Dateien den Eintrag „In PNG konvertieren“ hinzu. Benötigt ffmpeg.exe im PATH.",
+          "desc": "Fügt .webp-Dateien den Eintrag „In PNG konvertieren“ hinzu.",
           "rating": 2,
           "admin": false,
           "status": "if (Test-Path 'Registry::HKEY_CURRENT_USER\\Software\\Classes\\SystemFileAssociations\\.webp\\shell\\ConvertToPNG') { exit 0 } else { exit 1 }",
           "up": [
+            "winget install --id Gyan.FFmpeg -e --accept-package-agreements --accept-source-agreements --silent",
             "New-Item -Path 'HKCU:\\Software\\Classes\\SystemFileAssociations\\.webp\\shell\\ConvertToPNG' -Value 'In PNG konvertieren' -Force | Out-Null",
             "New-ItemProperty -Path 'HKCU:\\Software\\Classes\\SystemFileAssociations\\.webp\\shell\\ConvertToPNG' -Name Icon -Value 'imageres.dll,-68' -Force | Out-Null",
             "$cmd = @'\npowershell.exe -NoProfile -WindowStyle Hidden -Command \"$p='%1'; $t=[IO.Path]::GetTempFileName(); $tp=$t+'.png'; & ffmpeg.exe -y -loglevel error -i $p -frames:v 1 -update 1 $tp; Move-Item $tp ([IO.Path]::ChangeExtension($p,'png')) -Force; Remove-Item $t\"\n'@\nNew-Item -Path 'HKCU:\\Software\\Classes\\SystemFileAssociations\\.webp\\shell\\ConvertToPNG\\command' -Value $cmd -Force | Out-Null"
