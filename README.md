@@ -4,6 +4,18 @@ WinTweak ist ein Windows-Tuning-Tool für Anwender: Ein einziges Fenster, in dem
 Windows-Einstellungen, Explorer-Erweiterungen und Wartungs-Aufgaben per Klick ein- und
 ausschalten lassen: ohne Eingabeaufforderung, ohne Registry-Kenntnisse.
 
+## Download & Setup
+
+Das Setup (`WinTweak-amd64-installer.exe`) steht auf den **GitHub Releases**
+zum Download bereit:
+
+**https://github.com/lsswiss/WinTweak/releases**
+
+Dort die neueste Version öffnen, die Setup-Datei herunterladen und ausführen. Der
+Installer legt WinTweak inklusive aller benötigten Dateien unter
+`C:\Program Files\Langmeier Software\WinTweak` ab und erstellt Verknüpfungen im
+Startmenü und auf dem Desktop.
+
 ## Funktionen
 
 - **Tweak-Katalog** – Tweaks in vier Kategorien:
@@ -32,8 +44,8 @@ ausschalten lassen: ohne Eingabeaufforderung, ohne Registry-Kenntnisse.
 
 ## Installation
 
-WinTweak ist portabel: Alle Dateien müssen zusammen im selben Ordner liegen,
-die `WinTweak.exe` findet ihre Ressourcen relativ zu sich selbst.
+Alternativ zum Setup (siehe oben) lässt sich WinTweak auch portabel betreiben: Alle Dateien
+müssen zusammen im selben Ordner liegen, die `WinTweak.exe` findet ihre Ressourcen relativ zu sich selbst.
 
 Erforderliche Dateien neben `WinTweak.exe`:
 
