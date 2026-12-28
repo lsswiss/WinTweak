@@ -334,11 +334,13 @@ func (a *App) ListDeactivated() ([]CtxEntry, error) {
 }
 
 // ctxRestoreEntry importiert einen gespeicherten .reg-Block zurück.
+// reg.exe schreibt seine Erfolgsmeldung auf stderr – deshalb 2>$null,
+// die Pruefung laeuft ausschliesslich ueber $LASTEXITCODE.
 // Platzhalter: FILE, KEY.
 const ctxRestoreEntry = `
 # {{KEY}}
 try {
-  & reg.exe import {{FILE}} | Out-Null
+  & reg.exe import {{FILE}} 2>$null | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "reg import Exitcode $LASTEXITCODE" }
   'OK: {{KEY}}'
 } catch {
@@ -389,7 +391,10 @@ func (a *App) RestoreContextMenu(entries []CtxEntry) (res opResult) {
 	}()
 
 	var sb strings.Builder
-	sb.WriteString("$ErrorActionPreference = 'Stop'\n$script:ctxFehler = $false\n")
+	// Continue statt Stop: Erfolgsmeldungen von reg.exe landen auf stderr
+	// und wuerden sonst als Fehler gewertet; Fehler laufen ueber try/catch
+	// und $LASTEXITCODE.
+	sb.WriteString("$ErrorActionPreference = 'Continue'\n$script:ctxFehler = $false\n")
 	for _, e := range entries {
 		s, ok := byID[e.Key+"|"+e.Scope]
 		if !ok {
