@@ -9,5 +9,12 @@
   "author": {
     "name": "Urs Langmeier",
     "email": "urs.langmeier@langmeier-software.com"
+  },
+  "info": {
+    "companyName": "Langmeier Software",
+    "productName": "WinTweak",
+    "productVersion": "1.0.0",
+    "copyright": "Copyright © 2026 Langmeier Software",
+    "comments": "Windows-Tuning-Tool"
   }
 }
