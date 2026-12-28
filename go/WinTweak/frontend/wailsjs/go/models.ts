@@ -5,6 +5,7 @@ export namespace main {
 	    name: string;
 	    where: string;
 	    scope: string;
+	    reg?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new CtxEntry(source);
@@ -16,6 +17,7 @@ export namespace main {
 	        this.name = source["name"];
 	        this.where = source["where"];
 	        this.scope = source["scope"];
+	        this.reg = source["reg"];
 	    }
 	}
 	export class tweakView {
@@ -119,6 +121,21 @@ export namespace main {
 		    }
 		    return a;
 		}
+	}
+	
+	export class windowInfo {
+	    mode: string;
+	    admin: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new windowInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.mode = source["mode"];
+	        this.admin = source["admin"];
+	    }
 	}
 
 }

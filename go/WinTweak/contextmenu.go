@@ -1,12 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode/utf16"
 )
 
 // CtxEntry beschreibt einen Kontextmenü-Eintrag (shell-Verb oder shellex-Handler).
@@ -15,6 +17,7 @@ type CtxEntry struct {
 	Name  string `json:"name"`  // Anzeigename
 	Where string `json:"where"` // Kontext: Dateien, Ordner, Laufwerke, ...
 	Scope string `json:"scope"` // System (HKLM) oder Benutzer (HKCU)
+	Reg   string `json:"reg,omitempty"` // vollständiger .reg-Inhalt (nur in deactivatedmenus.json)
 }
 
 // ctxListScript enumeriert alle Kontextmenü-Einträge und gibt sie als JSON aus.
@@ -166,7 +169,7 @@ func (a *App) ListContextMenu() ([]CtxEntry, error) {
 	if code != 0 {
 		return nil, fmt.Errorf("Abfrage fehlgeschlagen (Exitcode %d): %s", code, strings.TrimSpace(out))
 	}
-	var entries []CtxEntry
+	var entries = []CtxEntry{}
 	if err := json.Unmarshal([]byte(strings.TrimSpace(out)), &entries); err != nil {
 		return nil, fmt.Errorf("Antwort der Abfrage nicht lesbar: %v", err)
 	}
@@ -250,6 +253,187 @@ func psQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
 }
 
+// utf16LEWithBOM kodiert s im .reg-Format (UTF-16-LE mit BOM), damit
+// reg.exe import Umlaute und Sonderzeichen korrekt übernimmt.
+func utf16LEWithBOM(s string) []byte {
+	var b bytes.Buffer
+	b.Write([]byte{0xFF, 0xFE})
+	for _, c := range utf16.Encode([]rune(s)) {
+		b.WriteByte(byte(c))
+		b.WriteByte(byte(c >> 8))
+	}
+	return b.Bytes()
+}
+
+// ---------- deactivatedmenus.json ----------
+
+// deactivatedFile ist die JSON-Datei mit den deaktivierten Einträgen
+// (inkl. .reg-Inhalt zur Wiederherstellung).
+func (a *App) deactivatedFile() string {
+	base := os.Getenv("LOCALAPPDATA")
+	if base == "" {
+		base = a.exeDir
+	}
+	return filepath.Join(base, "WinTweak", "deactivatedmenus.json")
+}
+
+func (a *App) loadDeactivated() ([]CtxEntry, error) {
+	data, err := os.ReadFile(a.deactivatedFile())
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var entries []CtxEntry
+	if err := json.Unmarshal(data, &entries); err != nil {
+		return nil, err
+	}
+	return entries, nil
+}
+
+func (a *App) saveDeactivated(entries []CtxEntry) error {
+	if err := os.MkdirAll(filepath.Dir(a.deactivatedFile()), 0o755); err != nil {
+		return err
+	}
+	data, err := json.MarshalIndent(entries, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(a.deactivatedFile(), data, 0o644)
+}
+
+// ListDeactivated liefert die deaktivierten Einträge aus deactivatedmenus.json
+// (ohne .reg-Inhalt, der bleibt nur serverseitig).
+func (a *App) ListDeactivated() ([]CtxEntry, error) {
+	entries, err := a.loadDeactivated()
+	if err != nil {
+		return nil, fmt.Errorf("deactivatedmenus.json nicht lesbar: %v", err)
+	}
+	if entries == nil {
+		entries = []CtxEntry{} // nil würde als JSON null ankommen
+	}
+	for i := range entries {
+		entries[i].Reg = ""
+	}
+	return entries, nil
+}
+
+// ctxRestoreEntry importiert einen gespeicherten .reg-Block zurück.
+// Platzhalter: FILE, KEY.
+const ctxRestoreEntry = `
+# {{KEY}}
+try {
+  & reg.exe import {{FILE}} | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "reg import Exitcode $LASTEXITCODE" }
+  'OK: {{KEY}}'
+} catch {
+  'FEHLER: {{KEY}} -- ' + $_.Exception.Message
+  $script:ctxFehler = $true
+}
+`
+
+// upsertDeactivated ersetzt einen vorhandenen Eintrag mit gleichem
+// Schlüssel+Scope oder hängt ihn neu an.
+func upsertDeactivated(stored []CtxEntry, e CtxEntry) []CtxEntry {
+	id := e.Key + "|" + e.Scope
+	filtered := stored[:0]
+	for _, x := range stored {
+		if x.Key+"|"+x.Scope != id {
+			filtered = append(filtered, x)
+		}
+	}
+	return append(filtered, e)
+}
+
+// RestoreContextMenu schreibt die übergebenen Einträge aus ihrer in
+// deactivatedmenus.json gespeicherten .reg-Sicherung zurück in die Registry
+// und entfernt sie daraus.
+func (a *App) RestoreContextMenu(entries []CtxEntry) (res opResult) {
+	a.logLine("\r\n[CtxMenu-Restore] %d Einträge zum Wiederherstellen", len(entries))
+	defer func() {
+		a.logLine("[CtxMenu-Restore-Ergebnis] ok=%v %.300q", res.OK, res.Output)
+	}()
+	if len(entries) == 0 {
+		return opResult{OK: true, Output: "Nichts ausgewählt."}
+	}
+	stored, err := a.loadDeactivated()
+	if err != nil {
+		return opResult{OK: false, Output: "deactivatedmenus.json nicht lesbar: " + err.Error()}
+	}
+	byID := map[string]*CtxEntry{}
+	for i := range stored {
+		byID[stored[i].Key+"|"+stored[i].Scope] = &stored[i]
+	}
+
+	needAdmin := false
+	var tmpFiles []string
+	defer func() {
+		for _, f := range tmpFiles {
+			os.Remove(f)
+		}
+	}()
+
+	var sb strings.Builder
+	sb.WriteString("$ErrorActionPreference = 'Stop'\n$script:ctxFehler = $false\n")
+	for _, e := range entries {
+		s, ok := byID[e.Key+"|"+e.Scope]
+		if !ok {
+			return opResult{OK: false, Output: "Keine Sicherung in deactivatedmenus.json gefunden für: " + e.Key}
+		}
+		if s.Scope == "System" {
+			needAdmin = true
+		}
+		tmp, err := os.CreateTemp("", "wintweak-restore-*.reg")
+		if err != nil {
+			return opResult{OK: false, Output: "Temp-Datei nicht anlegbar: " + err.Error()}
+		}
+		tmpFiles = append(tmpFiles, tmp.Name())
+		if _, err := tmp.Write(utf16LEWithBOM(s.Reg)); err != nil {
+			tmp.Close()
+			return opResult{OK: false, Output: "Temp-Datei nicht schreibbar: " + err.Error()}
+		}
+		tmp.Close()
+
+		block := ctxRestoreEntry
+		quoted := map[string]string{
+			"{{FILE}}": psQuote(tmp.Name()),
+			"{{KEY}}":  e.Key,
+		}
+		for k, v := range quoted {
+			block = strings.ReplaceAll(block, k, v)
+		}
+		sb.WriteString(block)
+	}
+	sb.WriteString(ctxRemoveFooter)
+
+	// HKLM-Einträge brauchen Adminrechte: elevated über sudo.exe, sonst direkt.
+	out, code, err := a.runPS(sb.String(), needAdmin && !a.admin)
+	out = strings.TrimSpace(out)
+	if err != nil {
+		return opResult{OK: false, Output: err.Error() + "\n" + out}
+	}
+	if code != 0 {
+		return opResult{OK: false, Output: out}
+	}
+
+	// Wiederhergestellte Einträge aus deactivatedmenus.json entfernen.
+	restored := map[string]bool{}
+	for _, e := range entries {
+		restored[e.Key+"|"+e.Scope] = true
+	}
+	remaining := stored[:0]
+	for _, x := range stored {
+		if !restored[x.Key+"|"+x.Scope] {
+			remaining = append(remaining, x)
+		}
+	}
+	if err := a.saveDeactivated(remaining); err != nil {
+		a.logLine("[CtxMenu-Restore] deactivatedmenus.json nicht schreibbar: %v", err)
+	}
+	return opResult{OK: true, Output: out}
+}
+
 // RemoveContextMenu sichert die übergebenen Einträge als .reg-Dateien im
 // Ordner ctxmenu-backup neben der exe und entfernt sie dann aus der Registry.
 func (a *App) RemoveContextMenu(entries []CtxEntry) (res opResult) {
@@ -310,6 +494,25 @@ func (a *App) RemoveContextMenu(entries []CtxEntry) (res opResult) {
 	}
 	if code != 0 {
 		return opResult{OK: false, Output: out}
+	}
+
+	// Deaktivierte Einträge (mit .reg-Inhalt aus der Backup-Datei) in
+	// deactivatedmenus.json eintragen, damit sie wiederhergestellt werden können.
+	if stored, lerr := a.loadDeactivated(); lerr == nil {
+		for i, e := range entries {
+			backup := filepath.Join(backupDir, fmt.Sprintf("%s_%03d.reg", stamp, i+1))
+			content, rerr := os.ReadFile(backup)
+			if rerr != nil {
+				continue // Eintrag war nicht (mehr) in der Registry, keine Sicherung
+			}
+			e.Reg = string(content)
+			stored = upsertDeactivated(stored, e)
+		}
+		if serr := a.saveDeactivated(stored); serr != nil {
+			a.logLine("[CtxMenu] deactivatedmenus.json nicht schreibbar: %v", serr)
+		}
+	} else {
+		a.logLine("[CtxMenu] deactivatedmenus.json nicht lesbar: %v", lerr)
 	}
 	return opResult{OK: true, Output: out}
 }

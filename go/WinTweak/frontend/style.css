@@ -321,9 +321,41 @@ main {
   white-space: nowrap;
 }
 
+.ctx-item.ctx-off .ctx-name,
+.ctx-item.ctx-off .ctx-meta {
+  color: #a0a0a0;
+}
+
 .ctx-empty {
   color: var(--desc);
   padding: 6px 0;
+}
+
+/* Separates Kontextmenü-Verwaltungsfenster (--ctxwindow) */
+.ctx-initial-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--desc);
+  padding: 20px 4px;
+}
+
+.ctx-intro {
+  color: var(--desc);
+  font-size: 13px;
+  margin-bottom: 10px;
+  max-width: 720px;
+  white-space: pre-line;
+}
+
+body.ctx-window .ctx-search,
+body.ctx-window .ctx-list {
+  margin-left: 0;
+  max-width: none;
+}
+
+body.ctx-window .ctx-list {
+  max-height: none;
 }
 
 .ctx-actions {

@@ -1,4 +1,4 @@
-import { GetState, Toggle, RunAction, ListContextMenu, RemoveContextMenu, RestartExplorer } from './wailsjs/go/main/App.js';
+import { GetState, Toggle, RunAction, GetWindowInfo, OpenCtxWindow, ListContextMenu, ListDeactivated, RemoveContextMenu, RestoreContextMenu, RestartExplorer } from './wailsjs/go/main/App.js';
 import { EventsOn } from './wailsjs/runtime/runtime.js';
 
 const content = document.getElementById('content');
@@ -123,6 +123,27 @@ function render() {
       stars.innerHTML = starsHTML(t.rating);
       side.appendChild(stars);
 
+      if (t.id === 'cleanmenu') {
+        const btn = document.createElement('button');
+        btn.className = 'action-btn';
+        btn.textContent = 'Erweitert....';
+        btn.title = 'Öffnet die Kontextmenü-Verwaltung in einem eigenen Fenster';
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          try {
+            const res = await OpenCtxWindow();
+            if (!res.ok) {
+              alert('Fenster konnte nicht geöffnet werden:\n\n' + res.output);
+            }
+          } catch (e) {
+            alert('Fehler: ' + e);
+          } finally {
+            btn.disabled = false;
+          }
+        });
+        side.appendChild(btn);
+      }
+
       if (t.action) {
         const btn = document.createElement('button');
         btn.className = 'action-btn';
@@ -167,30 +188,52 @@ async function refresh() {
 
 // ---------- Kontextmenü-Verwaltung ----------
 
-let ctxEntries = [];
+let ctxEntries = [];        // aktive Einträge (in der Registry vorhanden)
+let ctxDeactivated = [];    // deaktivierte Einträge (aus deactivatedmenus.json)
+let ctxOrder = new Map();   // Position aus dem letzten vollständigen Laden (key|scope -> Index)
 let ctxLoaded = false;
 let ctxRemovedSinceRestart = false;
 let ctxFilter = '';
 
+function ctxSameEntry(a, b) {
+  return a.key === b.key && a.scope === b.scope;
+}
+
+// Setzt Checkbox-Optik und Beschriftung eines Listeneintrags direkt um,
+// ohne die Liste neu zu rendern – der Eintrag bleibt an seiner Position stehen.
+function ctxSetItemState(cb, e, active) {
+  const item = cb.closest('.ctx-item');
+  if (item) item.classList.toggle('ctx-off', !active);
+  const meta = item ? item.querySelector('.ctx-meta') : null;
+  if (meta) meta.textContent = e.scope + (active ? '' : ' – deaktiviert');
+  cb.disabled = false;
+}
+
 // Entfernt einen Eintrag sofort (mit Backup) und bietet danach den
 // Explorer-Neustart an, damit das Menü aktualisiert wird.
 async function ctxRemoveEntry(e, cb) {
-  if (!confirm('„' + e.name + '" (' + e.where + ', ' + e.scope + ') wirklich entfernen?\n\nVorher wird eine .reg-Sicherung im Ordner „ctxmenu-backup" neben WinTweak.exe erstellt, die per Doppelklick wieder importiert werden kann.')) {
+  if (!confirm('„' + e.name + '" (' + e.where + ', ' + e.scope + ') wirklich deaktivieren?\n\nVorher wird eine .reg-Sicherung im Ordner „ctxmenu-backup" neben WinTweak.exe erstellt, die per Doppelklick wieder importiert werden kann. Der Eintrag wird zusätzlich in „%LocalAppData%\\WinTweak\\deactivatedmenus.json" eingetragen und erscheint weghäkelt in der Liste – durch Anhäkeln lässt er sich wiederherstellen.')) {
     cb.checked = true;
     return;
   }
   cb.disabled = true;
-  setBusy(true, e.name + ' wird entfernt …');
+  setBusy(true, e.name + ' wird deaktiviert …');
   try {
     const res = await RemoveContextMenu([e]);
     if (!res.ok) {
-      alert('Fehler beim Entfernen:\n\n' + res.output);
+      alert('Fehler beim Deaktivieren:\n\n' + res.output);
       cb.checked = true;
       return;
     }
     ctxRemovedSinceRestart = true;
-    ctxEntries = ctxEntries.filter(x => x !== e);
-    renderCtxList();
+    ctxEntries = ctxEntries.filter(x => !ctxSameEntry(x, e));
+    if (!ctxDeactivated.some(x => ctxSameEntry(x, e))) {
+      e.reg = '';
+      ctxDeactivated.push(e);
+    }
+    // Nicht neu rendern: Der Eintrag bleibt an seiner Position stehen,
+    // weghäkelt. Erst beim erneuten Laden rutscht er ans Gruppenende.
+    ctxSetItemState(cb, e, false);
   } catch (err) {
     alert('Fehler: ' + err);
     cb.checked = true;
@@ -199,10 +242,41 @@ async function ctxRemoveEntry(e, cb) {
   }
 }
 
+// Stellt einen deaktivierten Eintrag aus seiner Sicherung in
+// deactivatedmenus.json wieder in die Registry her.
+async function ctxRestoreEntry(e, cb) {
+  if (!confirm('„' + e.name + '" (' + e.where + ', ' + e.scope + ') wieder aktivieren?\n\nDer Eintrag wird aus der Sicherung in „%LocalAppData%\\WinTweak\\deactivatedmenus.json" zurück in die Registry geschrieben.')) {
+    cb.checked = false;
+    return;
+  }
+  cb.disabled = true;
+  setBusy(true, e.name + ' wird wiederhergestellt …');
+  try {
+    const res = await RestoreContextMenu([e]);
+    if (!res.ok) {
+      alert('Fehler beim Wiederherstellen:\n\n' + res.output);
+      cb.checked = false;
+      return;
+    }
+    ctxRemovedSinceRestart = true;
+    ctxDeactivated = ctxDeactivated.filter(x => !ctxSameEntry(x, e));
+    ctxEntries.push(e);
+    // Nicht neu rendern: Der Eintrag bleibt an seiner Position stehen,
+    // angehäkelt. Erst beim erneuten Laden sortiert er sich unter die aktiven.
+    ctxSetItemState(cb, e, true);
+    await maybeRestartExplorer();
+  } catch (err) {
+    alert('Fehler: ' + err);
+    cb.checked = false;
+  } finally {
+    setBusy(false);
+  }
+}
+
 async function maybeRestartExplorer() {
   if (!ctxRemovedSinceRestart) return;
   ctxRemovedSinceRestart = false;
-  if (!confirm('Der Eintrag wurde entfernt. Der Explorer cached das Kontextmenü – damit die Änderung sofort sichtbar wird, muss der Explorer neu gestartet werden (geöffnete Explorer-Fenster werden geschlossen).\n\nExplorer jetzt neu starten?')) {
+  if (!confirm('Die Kontextmenü-Einträge wurden geändert. Der Explorer cached das Kontextmenü – damit die Änderung sofort sichtbar wird, muss der Explorer neu gestartet werden (geöffnete Explorer-Fenster werden geschlossen).\n\nExplorer jetzt neu starten?')) {
     return;
   }
   setBusy(true, 'Explorer wird neu gestartet …');
@@ -228,72 +302,116 @@ function renderCtxList() {
   list.className = 'ctx-list';
 
   const needle = ctxFilter.trim().toLowerCase();
-  const visible = needle
-    ? ctxEntries.filter(e =>
-        e.name.toLowerCase().includes(needle) ||
-        e.key.toLowerCase().includes(needle) ||
-        e.where.toLowerCase().includes(needle))
-    : ctxEntries;
+  const matches = e =>
+    !needle ||
+    e.name.toLowerCase().includes(needle) ||
+    e.key.toLowerCase().includes(needle) ||
+    e.where.toLowerCase().includes(needle);
+  const active = needle ? ctxEntries.filter(matches) : ctxEntries;
+  const deactivated = needle ? ctxDeactivated.filter(matches) : ctxDeactivated;
 
-  if (visible.length === 0) {
+  if (active.length + deactivated.length === 0) {
     const p = document.createElement('div');
     p.className = 'ctx-empty';
-    p.textContent = ctxEntries.length === 0
+    p.textContent = (ctxEntries.length + ctxDeactivated.length === 0)
       ? 'Keine Einträge gefunden.'
       : 'Kein Eintrag passt zur Suche.';
     list.appendChild(p);
   }
 
-  // Nach Kontext gruppieren, z.B. "Ordner", "PNG-Dateien", "Laufwerke"
+  // Nach Kontext gruppieren, z.B. "Ordner", "PNG-Dateien", "Laufwerke".
+  // Innerhalb einer Gruppe gilt die Position aus dem letzten vollständigen
+  // Laden (aktive zuerst, deaktivierte unten); Einträge, die erst in dieser
+  // Sitzung umgeschaltet wurden, behalten dadurch ihre alte Position.
+  const groupPos = e => {
+    const p = ctxOrder.get(e.key + '|' + e.scope);
+    return p === undefined ? Number.MAX_SAFE_INTEGER : p;
+  };
   const groups = new Map();
-  visible.forEach(e => {
-    if (!groups.has(e.where)) groups.set(e.where, []);
-    groups.get(e.where).push(e);
+  const addToGroup = e => {
+    if (!groups.has(e.where)) groups.set(e.where, { active: [], deactivated: [] });
+    return groups.get(e.where);
+  };
+  active.forEach(e => addToGroup(e).active.push(e));
+  deactivated.forEach(e => addToGroup(e).deactivated.push(e));
+
+  // Feste Reihenfolge: Ordner zuerst, dann Laufwerke, dann der Rest alphabetisch.
+  const groupOrder = { 'Ordner': 0, 'Laufwerke': 1 };
+  const sortedGroups = [...groups.keys()].sort((a, b) => {
+    const pa = a in groupOrder ? groupOrder[a] : 99;
+    const pb = b in groupOrder ? groupOrder[b] : 99;
+    if (pa !== pb) return pa - pb;
+    return a.localeCompare(b, 'de');
   });
 
-  const sortedGroups = [...groups.keys()].sort((a, b) => a.localeCompare(b, 'de'));
+  const appendItem = (details, e, isActive) => {
+    const item = document.createElement('label');
+    item.className = 'ctx-item' + (isActive ? '' : ' ctx-off');
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = isActive;
+    cb.addEventListener('change', () => {
+      if (cb.checked) {
+        ctxRestoreEntry(e, cb);
+      } else {
+        ctxRemoveEntry(e, cb);
+      }
+    });
+    item.appendChild(cb);
+
+    const name = document.createElement('span');
+    name.className = 'ctx-name';
+    name.textContent = e.name;
+    item.appendChild(name);
+
+    const meta = document.createElement('span');
+    meta.className = 'ctx-meta';
+    meta.textContent = e.scope + (isActive ? '' : ' – deaktiviert');
+    item.appendChild(meta);
+
+    details.appendChild(item);
+  };
+
   sortedGroups.forEach(where => {
+    const g = groups.get(where);
+    const activeIds = new Set(g.active.map(e => e.key + '|' + e.scope));
+    const combined = g.active.concat(g.deactivated)
+      .sort((a, b) => groupPos(a) - groupPos(b));
+
     const details = document.createElement('details');
     details.className = 'ctx-group';
     details.open = true;
 
     const summary = document.createElement('summary');
-    summary.textContent = where + ' (' + groups.get(where).length + ')';
+    summary.textContent = where + ' (' + combined.length + ')';
     details.appendChild(summary);
 
-    groups.get(where).forEach(e => {
-      const item = document.createElement('label');
-      item.className = 'ctx-item';
-
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.checked = true;
-      cb.addEventListener('change', () => ctxRemoveEntry(e, cb));
-      item.appendChild(cb);
-
-      const name = document.createElement('span');
-      name.className = 'ctx-name';
-      name.textContent = e.name;
-      item.appendChild(name);
-
-      const meta = document.createElement('span');
-      meta.className = 'ctx-meta';
-      meta.textContent = e.scope;
-      item.appendChild(meta);
-
-      details.appendChild(item);
-    });
+    combined.forEach(e => appendItem(details, e, activeIds.has(e.key + '|' + e.scope)));
 
     list.appendChild(details);
   });
 
-  ctxContainer.querySelector('section').appendChild(list);
+  const holder = document.getElementById('ctx-list-holder');
+  if (holder) holder.appendChild(list);
 }
 
 async function loadCtxEntries() {
   setBusy(true, 'Kontextmenü-Einträge werden ermittelt …');
   try {
-    ctxEntries = await ListContextMenu();
+    const [active, deactivated] = await Promise.all([ListContextMenu(), ListDeactivated()]);
+    ctxEntries = active || [];
+    ctxDeactivated = deactivated || [];
+    // Positionskarte für die Anzeige aufbauen: pro Gruppe aktive zuerst
+    // (in geladener Reihenfolge), darunter die deaktivierten Einträge.
+    ctxOrder = new Map();
+    let pos = 0;
+    const remember = e => {
+      const id = e.key + '|' + e.scope;
+      if (!ctxOrder.has(id)) ctxOrder.set(id, pos++);
+    };
+    active.forEach(remember);
+    deactivated.forEach(remember);
     ctxLoaded = true;
     renderCtxList();
     await maybeRestartExplorer();
@@ -304,7 +422,9 @@ async function loadCtxEntries() {
   }
 }
 
-function renderCtxmenu() {
+// Baut die Oberflaeche des separaten Kontextmenü-Verwaltungsfensters
+// (WinTweak.exe --ctxwindow): Beschreibung, Suche, Liste, Aktualisieren-Button.
+function renderCtxWindow() {
   ctxContainer.innerHTML = '';
   const section = document.createElement('section');
   section.className = 'category';
@@ -314,61 +434,66 @@ function renderCtxmenu() {
   header.textContent = 'Kontextmenü-Verwaltung';
   section.appendChild(header);
 
-  const row = document.createElement('div');
-  row.className = 'tweak';
+  const intro = document.createElement('div');
+  intro.className = 'ctx-intro';
+  intro.textContent = 'Hier sehen Sie alle Einträge, die erscheinen, wenn Sie im Explorer mit der rechten Maustaste auf Dateien, Ordner oder Laufwerke klicken. Die Einträge sind nach Bereichen sortiert und lassen sich oben durchsuchen.\n\nEintrag abhäkeln: Der Eintrag wird aus dem Menü entfernt. Er bleibt hier sichtbar und lässt sich jederzeit wieder anhäkeln.\nEintrag anhäkeln: Ein entfernter Eintrag wird wieder ins Menü zurückgeholt.';
+  section.appendChild(intro);
 
-  const spacer = document.createElement('div');
-  spacer.className = 'switch';
-  row.appendChild(spacer);
+  const search = document.createElement('input');
+  search.type = 'text';
+  search.id = 'ctx-search';
+  search.className = 'ctx-search';
+  search.placeholder = 'Kontextmenü-Eintrag suchen…';
+  search.addEventListener('input', () => {
+    ctxFilter = search.value;
+    const pos = search.selectionStart;
+    renderCtxList();
+    const s = document.getElementById('ctx-search');
+    if (s) {
+      s.focus();
+      s.setSelectionRange(pos, pos);
+    }
+  });
+  section.appendChild(search);
 
-  const body = document.createElement('div');
-  body.className = 'body';
+  const holder = document.createElement('div');
+  holder.id = 'ctx-list-holder';
+  section.appendChild(holder);
 
-  const title = document.createElement('div');
-  title.className = 'title';
-  title.textContent = 'Einträge anzeigen und selbst entfernen';
-  body.appendChild(title);
-
-  const desc = document.createElement('div');
-  desc.className = 'desc';
-  desc.textContent = 'Listet alle aktiven Einträge des Explorer-Kontextmenüs, nach Kontext gruppiert (z.B. Ordner, Laufwerke, PNG-Dateien). Eintrag weghäkeln = Eintrag wird nach automatischer .reg-Sicherung entfernt und verschwindet nach Explorer-Neustart aus dem Menü. Backups liegen im Ordner „ctxmenu-backup" neben WinTweak.exe und können per Doppelklick wieder importiert werden.';
-  body.appendChild(desc);
-
-  row.appendChild(body);
-
-  const side = document.createElement('div');
-  side.className = 'side';
+  const actions = document.createElement('div');
+  actions.className = 'ctx-actions';
   const btn = document.createElement('button');
   btn.className = 'action-btn';
-  btn.textContent = ctxLoaded ? 'Einträge aktualisieren' : 'Einträge laden';
+  btn.textContent = 'Einträge aktualisieren';
   btn.addEventListener('click', loadCtxEntries);
-  side.appendChild(btn);
-  row.appendChild(side);
+  actions.appendChild(btn);
+  section.appendChild(actions);
 
-  section.appendChild(row);
   ctxContainer.appendChild(section);
-
-  if (!document.getElementById('ctx-search')) {
-    const search = document.createElement('input');
-    search.type = 'text';
-    search.id = 'ctx-search';
-    search.className = 'ctx-search';
-    search.placeholder = 'Kontextmenü-Eintrag suchen…';
-    search.addEventListener('input', () => {
-      ctxFilter = search.value;
-      const pos = search.selectionStart;
-      renderCtxList();
-      const s = document.getElementById('ctx-search');
-      if (s) {
-        s.focus();
-        s.setSelectionRange(pos, pos);
-      }
-    });
-    section.appendChild(search);
-  }
-
   renderCtxList();
 }
 
-renderCtxmenu();
-refresh();
+// Start: Hauptfenster oder Kontextmenü-Verwaltungsfenster?
+(async () => {
+  try {
+    const info = await GetWindowInfo();
+    if (info.mode === 'ctx') {
+      document.body.classList.add('ctx-window');
+      document.querySelector('header h1').textContent = 'Kontextmenü-Verwaltung';
+      if (info.admin) {
+        statusbar.className = 'admin';
+        statusText.textContent = 'Ausgeführt als Administrator – alle Einträge können entfernt werden.';
+      } else {
+        statusbar.className = 'user';
+        statusText.textContent = 'Ohne Administratorrechte – das Entfernen von System-Einträgen fordert einmalig einen UAC-Dialog.';
+      }
+      renderCtxWindow();
+      loadCtxEntries();
+    } else {
+      ctxContainer.innerHTML = ''; // Initial-Ladehinweis entfernen (wird im Hauptfenster nicht genutzt)
+      refresh();
+    }
+  } catch (e) {
+    statusText.textContent = 'Fehler beim Initialisieren: ' + e;
+  }
+})();

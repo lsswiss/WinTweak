@@ -6,8 +6,20 @@ export function GetState() {
   return window['go']['main']['App']['GetState']();
 }
 
+export function GetWindowInfo() {
+  return window['go']['main']['App']['GetWindowInfo']();
+}
+
 export function ListContextMenu() {
   return window['go']['main']['App']['ListContextMenu']();
+}
+
+export function ListDeactivated() {
+  return window['go']['main']['App']['ListDeactivated']();
+}
+
+export function OpenCtxWindow() {
+  return window['go']['main']['App']['OpenCtxWindow']();
 }
 
 export function RemoveContextMenu(arg1) {
@@ -16,6 +28,10 @@ export function RemoveContextMenu(arg1) {
 
 export function RestartExplorer() {
   return window['go']['main']['App']['RestartExplorer']();
+}
+
+export function RestoreContextMenu(arg1) {
+  return window['go']['main']['App']['RestoreContextMenu'](arg1);
 }
 
 export function RunAction(arg1) {

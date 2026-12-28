@@ -11,6 +11,7 @@ import (
 	"sync"
 	"syscall"
 	"time"
+	"unsafe"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -58,16 +59,21 @@ type opResult struct {
 	Output string `json:"output"`
 }
 
+// ctxWindowTitle ist der Fenstertitel des separaten
+// Kontextmenü-Verwaltungsfensters (WinTweak.exe --ctxwindow).
+const ctxWindowTitle = "WinTweak – Kontextmenü-Verwaltung"
+
 type App struct {
 	ctx        context.Context
 	exeDir     string
 	sudoPath   string
 	categories []categoryDef
 	admin      bool
+	ctxWindow  bool
 }
 
-func NewApp() *App {
-	a := &App{}
+func NewApp(ctxWindow bool) *App {
+	a := &App{ctxWindow: ctxWindow}
 
 	exe, err := os.Executable()
 	if err == nil {
@@ -84,6 +90,86 @@ func NewApp() *App {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	if a.ctxWindow {
+		// Das neu gestartete Fenster oeffnet sich ohne Fokus (Windows
+		// verweigert fremden Prozessen das Vordergrund-Stealing). Sobald
+		// das Fenster existiert, wird es aktiv in den Vordergrund geholt –
+		// erlaubt durch AllowSetForegroundWindow in OpenCtxWindow.
+		go func() {
+			deadline := time.Now().Add(10 * time.Second)
+			for time.Now().Before(deadline) {
+				if hwnd := findWindowByTitle(ctxWindowTitle); hwnd != 0 {
+					procShowWindow.Call(hwnd, 9) // SW_RESTORE
+					procSetForegroundWindow.Call(hwnd)
+					return
+				}
+				time.Sleep(100 * time.Millisecond)
+			}
+		}()
+	}
+}
+
+// windowInfo beschreibt Modus und Rechte des aktuellen Fensters.
+type windowInfo struct {
+	Mode  string `json:"mode"` // "main" oder "ctx"
+	Admin bool   `json:"admin"`
+}
+
+// GetWindowInfo sagt dem Frontend, ob es im Haupt- oder im
+// Kontextmenü-Fenster läuft und ob es Adminrechte hat.
+func (a *App) GetWindowInfo() windowInfo {
+	mode := "main"
+	if a.ctxWindow {
+		mode = "ctx"
+	}
+	return windowInfo{Mode: mode, Admin: a.admin}
+}
+
+var (
+	user32DLL                    = syscall.NewLazyDLL("user32.dll")
+	procFindWindowW              = user32DLL.NewProc("FindWindowW")
+	procSetForegroundWindow      = user32DLL.NewProc("SetForegroundWindow")
+	procShowWindow               = user32DLL.NewProc("ShowWindow")
+	procAllowSetForegroundWindow = user32DLL.NewProc("AllowSetForegroundWindow")
+)
+
+// findWindowByTitle liefert das Handle des Fensters mit exakt diesem Titel.
+func findWindowByTitle(title string) uintptr {
+	t, err := syscall.UTF16PtrFromString(title)
+	if err != nil {
+		return 0
+	}
+	hwnd, _, _ := procFindWindowW.Call(0, uintptr(unsafe.Pointer(t)))
+	return hwnd
+}
+
+// OpenCtxWindow öffnet das separate Kontextmenü-Verwaltungsfenster
+// (eigene WinTweak-Instanz mit --ctxwindow). Ist es bereits offen,
+// wird es in den Vordergrund geholt statt ein zweites zu öffnen.
+func (a *App) OpenCtxWindow() (res opResult) {
+	a.logLine("\r\n[OpenCtxWindow]")
+	defer func() {
+		a.logLine("[OpenCtxWindow-Ergebnis] ok=%v %.200q", res.OK, res.Output)
+	}()
+	if hwnd := findWindowByTitle(ctxWindowTitle); hwnd != 0 {
+		procShowWindow.Call(hwnd, 9) // SW_RESTORE
+		procSetForegroundWindow.Call(hwnd)
+		return opResult{OK: true}
+	}
+	self, err := os.Executable()
+	if err != nil {
+		return opResult{OK: false, Output: err.Error()}
+	}
+	cmd := exec.Command(self, "--ctxwindow")
+	cmd.Dir = a.exeDir
+	hideWindow(cmd)
+	if err := cmd.Start(); err != nil {
+		return opResult{OK: false, Output: "Fenster konnte nicht geöffnet werden: " + err.Error()}
+	}
+	// Dem neuen Fenster erlauben, sich selbst in den Vordergrund zu holen
+	// (sonst oeffnet es hinter dem Hauptfenster und wirkt wie "nichts passiert").
+	procAllowSetForegroundWindow.Call(0xFFFFFFFF) // ASFW_ANY
+	return opResult{OK: true}
 }
 
 // logLine haengt eine Zeile an log.txt neben der exe an (thread-sicher).

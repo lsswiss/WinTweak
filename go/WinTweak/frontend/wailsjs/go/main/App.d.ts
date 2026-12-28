@@ -4,11 +4,19 @@ import {main} from '../models';
 
 export function GetState():Promise<main.stateView>;
 
+export function GetWindowInfo():Promise<main.windowInfo>;
+
 export function ListContextMenu():Promise<Array<main.CtxEntry>>;
+
+export function ListDeactivated():Promise<Array<main.CtxEntry>>;
+
+export function OpenCtxWindow():Promise<main.opResult>;
 
 export function RemoveContextMenu(arg1:Array<main.CtxEntry>):Promise<main.opResult>;
 
 export function RestartExplorer():Promise<main.opResult>;
+
+export function RestoreContextMenu(arg1:Array<main.CtxEntry>):Promise<main.opResult>;
 
 export function RunAction(arg1:string):Promise<main.opResult>;
 
