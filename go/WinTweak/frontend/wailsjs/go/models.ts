@@ -1,5 +1,23 @@
 export namespace main {
 	
+	export class CtxEntry {
+	    key: string;
+	    name: string;
+	    where: string;
+	    scope: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CtxEntry(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.key = source["key"];
+	        this.name = source["name"];
+	        this.where = source["where"];
+	        this.scope = source["scope"];
+	    }
+	}
 	export class tweakView {
 	    id: string;
 	    name: string;

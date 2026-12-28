@@ -255,3 +255,86 @@ main {
   margin-top: 4px;
   white-space: pre-wrap;
 }
+
+/* Kontextmenü-Verwaltung */
+.ctx-list {
+  margin: 2px 0 0 96px;
+  max-width: 720px;
+  max-height: 55vh;
+  overflow-y: auto;
+  border: 1px solid var(--separator);
+  border-radius: 5px;
+  padding: 8px 12px;
+}
+
+.ctx-search {
+  margin: 4px 0 0 96px;
+  max-width: 720px;
+  width: 100%;
+  padding: 5px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  border: 1px solid var(--separator);
+  border-radius: 5px;
+  outline: none;
+}
+
+.ctx-search:focus {
+  border-color: var(--accent);
+}
+
+.ctx-group {
+  margin-bottom: 4px;
+}
+
+.ctx-group summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 0;
+  user-select: none;
+}
+
+.ctx-group summary:hover {
+  color: var(--accent);
+}
+
+.ctx-item {
+  display: flex;
+  align-items: baseline;
+  column-gap: 8px;
+  padding: 3px 0 3px 20px;
+  cursor: pointer;
+}
+
+.ctx-item .ctx-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctx-item .ctx-meta {
+  flex: none;
+  color: var(--desc);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ctx-empty {
+  color: var(--desc);
+  padding: 6px 0;
+}
+
+.ctx-actions {
+  margin-top: 10px;
+}
+
+.action-btn.danger {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.action-btn.danger:hover:not(:disabled) {
+  background: #fdecea;
+}

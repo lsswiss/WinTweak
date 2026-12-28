@@ -6,6 +6,18 @@ export function GetState() {
   return window['go']['main']['App']['GetState']();
 }
 
+export function ListContextMenu() {
+  return window['go']['main']['App']['ListContextMenu']();
+}
+
+export function RemoveContextMenu(arg1) {
+  return window['go']['main']['App']['RemoveContextMenu'](arg1);
+}
+
+export function RestartExplorer() {
+  return window['go']['main']['App']['RestartExplorer']();
+}
+
 export function RunAction(arg1) {
   return window['go']['main']['App']['RunAction'](arg1);
 }

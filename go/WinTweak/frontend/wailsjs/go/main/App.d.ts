@@ -4,6 +4,12 @@ import {main} from '../models';
 
 export function GetState():Promise<main.stateView>;
 
+export function ListContextMenu():Promise<Array<main.CtxEntry>>;
+
+export function RemoveContextMenu(arg1:Array<main.CtxEntry>):Promise<main.opResult>;
+
+export function RestartExplorer():Promise<main.opResult>;
+
 export function RunAction(arg1:string):Promise<main.opResult>;
 
 export function Toggle(arg1:string):Promise<main.opResult>;
