@@ -57,7 +57,7 @@ $verbLocs = [ordered]@{
   'Directory\shell'                = 'Ordner'
   'Directory\Background\shell'     = 'Ordnerhintergrund'
   'Drive\shell'                    = 'Laufwerke'
-  'Folder\shell'                   = 'Ordner (Folder)'
+  'Folder\shell'                   = 'Ordner'
 }
 $shellexLocs = [ordered]@{
   '*\shellex\ContextMenuHandlers'                        = 'Dateien'
@@ -65,7 +65,7 @@ $shellexLocs = [ordered]@{
   'Directory\shellex\ContextMenuHandlers'                = 'Ordner'
   'Directory\Background\shellex\ContextMenuHandlers'     = 'Ordnerhintergrund'
   'Drive\shellex\ContextMenuHandlers'                    = 'Laufwerke'
-  'Folder\shellex\ContextMenuHandlers'                   = 'Ordner (Folder)'
+  'Folder\shellex\ContextMenuHandlers'                   = 'Ordner'
 }
 $builtinVerbs = @('open','runas','runasuser','edit','explore','find','print','printto','properties','cut','copy','paste','delete','rename','createshortcut','save','add','play','opennew','view','preview')
 
@@ -173,7 +173,14 @@ func (a *App) ListContextMenu() ([]CtxEntry, error) {
 	if err := json.Unmarshal([]byte(strings.TrimSpace(out)), &entries); err != nil {
 		return nil, fmt.Errorf("Antwort der Abfrage nicht lesbar: %v", err)
 	}
-	return entries, nil
+	// "New Menu Handler" (Menüeintrag „Neu") darf der User nicht deaktivieren.
+	filtered := entries[:0]
+	for _, e := range entries {
+		if !strings.EqualFold(strings.TrimSpace(e.Name), "New Menu Handler") {
+			filtered = append(filtered, e)
+		}
+	}
+	return filtered, nil
 }
 
 // ctxRemovePreamble definiert die Backup-Funktion für das Remove-Skript.

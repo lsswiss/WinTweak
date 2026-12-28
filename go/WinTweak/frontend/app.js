@@ -327,8 +327,8 @@ function renderCtxList() {
   active.forEach(e => addToGroup(e).active.push(e));
   deactivated.forEach(e => addToGroup(e).deactivated.push(e));
 
-  // Feste Reihenfolge: Ordner zuerst, dann Laufwerke, dann der Rest alphabetisch.
-  const groupOrder = { 'Ordner': 0, 'Laufwerke': 1 };
+  // Feste Reihenfolge: Ordner zuerst, dann Ordnerhintergrund, Laufwerke, Rest alphabetisch.
+  const groupOrder = { 'Ordner': 0, 'Ordnerhintergrund': 1, 'Laufwerke': 2 };
   const sortedGroups = [...groups.keys()].sort((a, b) => {
     const pa = a in groupOrder ? groupOrder[a] : 99;
     const pb = b in groupOrder ? groupOrder[b] : 99;
