@@ -428,7 +428,7 @@
           "rating": 2,
           "admin": false,
           "action": true,
-          "run": "$s = Get-Counter '\\Process(*)\\% Processor Time' -EA SilentlyContinue | ForEach-Object { $_.CounterSamples } | Where-Object { $_.InstanceName -notin @('_total','idle') } | Sort-Object CookedValue -Descending | Select-Object -First 3; if ($s) { $s | ForEach-Object { '{0}: {1:N1} %' -f $_.InstanceName, $_.CookedValue } | Out-String } else { 'Keine Daten verfügbar.' }"
+          "run": "$s = Get-CimInstance Win32_PerfFormattedData_PerfProc_Process | Where-Object { $_.Name -notin '_Total','Idle' } | Sort-Object PercentProcessorTime -Descending | Select-Object -First 3; if ($s) { $s | ForEach-Object { '{0}: {1:N1} %' -f $_.Name, $_.PercentProcessorTime } | Out-String } else { 'Keine Daten verfügbar.' }"
         },
         {
           "id": "netplwiz",
