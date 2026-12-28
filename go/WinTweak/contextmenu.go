@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 	"unicode/utf16"
 )
 
@@ -460,8 +459,9 @@ func (a *App) RestoreContextMenu(entries []CtxEntry) (res opResult) {
 	return opResult{OK: true, Output: out}
 }
 
-// RemoveContextMenu sichert die übergebenen Einträge als .reg-Dateien im
-// Ordner ctxmenu-backup neben der exe und entfernt sie dann aus der Registry.
+// RemoveContextMenu sichert die übergebenen Einträge (temporär als .reg,
+// der Inhalt landet in deactivatedmenus.json) und entfernt sie dann aus der
+// Registry.
 func (a *App) RemoveContextMenu(entries []CtxEntry) (res opResult) {
 	a.logLine("\r\n[CtxMenu] %d Einträge zum Entfernen", len(entries))
 	defer func() {
@@ -471,15 +471,17 @@ func (a *App) RemoveContextMenu(entries []CtxEntry) (res opResult) {
 		return opResult{OK: true, Output: "Nichts ausgewählt."}
 	}
 
-	backupDir := filepath.Join(a.exeDir, "ctxmenu-backup")
-	if err := os.MkdirAll(backupDir, 0o755); err != nil {
-		return opResult{OK: false, Output: "Backup-Ordner nicht anlegbar: " + err.Error()}
-	}
+	// Temporäre .reg-Dateien (wird nach dem Einlesen in die JSON gelöscht).
+	var tmpFiles []string
+	defer func() {
+		for _, f := range tmpFiles {
+			os.Remove(f)
+		}
+	}()
 
-	stamp := time.Now().Format("20060102-150405")
 	var sb strings.Builder
 	sb.WriteString(ctxRemovePreamble)
-	for i, e := range entries {
+	for _, e := range entries {
 		rel, ok := strings.CutPrefix(e.Key, `HKCR\`)
 		if !ok || !strings.Contains(rel, `\`) {
 			return opResult{OK: false, Output: "Ungültiger Schlüssel: " + e.Key}
@@ -494,6 +496,13 @@ func (a *App) RemoveContextMenu(entries []CtxEntry) (res opResult) {
 			regRoot = `HKEY_CURRENT_USER\Software\Classes`
 		}
 
+		tmp, err := os.CreateTemp("", "wintweak-ctx-*.reg")
+		if err != nil {
+			return opResult{OK: false, Output: "Temp-Datei nicht anlegbar: " + err.Error()}
+		}
+		tmp.Close()
+		tmpFiles = append(tmpFiles, tmp.Name())
+
 		block := ctxRemoveEntry
 		quoted := map[string]string{
 			"{{HIVE}}":    hive,
@@ -501,7 +510,7 @@ func (a *App) RemoveContextMenu(entries []CtxEntry) (res opResult) {
 			"{{PARENT}}":  psQuote(parent),
 			"{{NAME}}":    psQuote(name),
 			"{{REGPATH}}": psQuote(regRoot + `\` + rel),
-			"{{BACKUP}}":  psQuote(filepath.Join(backupDir, fmt.Sprintf("%s_%03d.reg", stamp, i+1))),
+			"{{BACKUP}}":  psQuote(tmp.Name()),
 			"{{KEY}}":     e.Key,
 		}
 		for k, v := range quoted {
@@ -528,13 +537,15 @@ func (a *App) RemoveContextMenu(entries []CtxEntry) (res opResult) {
 		return opResult{OK: false, Output: out}
 	}
 
-	// Deaktivierte Einträge (mit .reg-Inhalt aus der Backup-Datei) in
+	// Deaktivierte Einträge (mit .reg-Inhalt aus der Temp-Datei) in
 	// deactivatedmenus.json eintragen, damit sie wiederhergestellt werden können.
 	if stored, lerr := a.loadDeactivated(); lerr == nil {
 		for i, e := range entries {
-			backup := filepath.Join(backupDir, fmt.Sprintf("%s_%03d.reg", stamp, i+1))
-			content, rerr := os.ReadFile(backup)
-			if rerr != nil {
+			if i >= len(tmpFiles) {
+				break
+			}
+			content, rerr := os.ReadFile(tmpFiles[i])
+			if rerr != nil || len(content) == 0 {
 				continue // Eintrag war nicht (mehr) in der Registry, keine Sicherung
 			}
 			e.Reg = decodeRegFile(content)
