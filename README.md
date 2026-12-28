@@ -19,9 +19,9 @@ ausschalten lassen: ohne Eingabeaufforderung, ohne Registry-Kenntnisse.
 - **Kontextmenü-Verwaltung** – Zusätzliches Fenster (Button im Hauptfenster),
   das alle Einträge im Explorer-Kontextmenü auflistet und einzeln deaktiviert
   bzw. wiederherstellt. Deaktivierte Einträge werden als `.reg`-Backup in
-  `%ProgramData%\WinTweak\deactivatedmenus.json` sicher abgelegt.
+  `%Localappdata%\WinTweak\deactivatedmenus.json` sicher abgelegt.
 - **Aktions-Tweaks** – Einmalig ausführbare Aufgaben (z. B. Energiebericht
-  erzeugen, AppX-Reste bereinigen, CPU-Fresser anzeigen).
+  erzeugen, Lokale User verwalten, CPU-Fresser anzeigen).
 - **ViVeTool-Integration** – Feature-Flags von Windows 11 lassen sich direkt
   aus Tweaks heraus setzen/entfernen (beiliegende `vivetool/ViVeTool.exe`).
 
