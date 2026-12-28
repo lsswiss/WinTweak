@@ -162,6 +162,7 @@ function render() {
             alert('Fehler: ' + e);
           } finally {
             setBusy(false);
+            btn.disabled = false;
           }
         });
         side.appendChild(btn);

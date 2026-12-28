@@ -6,13 +6,13 @@
         {
           "id": "copypath",
           "name": "Menü-Eintrag „Pfad kopieren“ im Explorer",
-          "desc": "Fügt dem Explorer-Menü den Eintrag „Copy Path“ hinzu. Kopiert den Pfad des aktiven Ordners in die Zwischenablage.",
+          "desc": "Fügt dem Explorer-Menü den Eintrag „Pfad kopieren“ hinzu. Kopiert den Pfad des aktiven Ordners in die Zwischenablage.",
           "rating": 5,
           "admin": true,
           "status": "reg query \"HKCR\\Directory\\Background\\shell\\X_CopyPath\" | Out-Null; exit $LASTEXITCODE",
           "up": [
             "Copy-Item \"{{ExeDir}}\\replaceslop-gocopypath.exe\" \"$env:SystemRoot\\\" -Force",
-            "reg add \"HKCR\\Directory\\Background\\shell\\X_CopyPath\" /ve /d \"Copy Path\" /f | Out-Null",
+            "reg add \"HKCR\\Directory\\Background\\shell\\X_CopyPath\" /ve /d \"Pfad kopieren\" /f | Out-Null",
             "reg add \"HKCR\\Directory\\Background\\shell\\X_CopyPath\\command\" /ve /d \"replaceslop-gocopypath.exe \"\"%V\"\"\" /f | Out-Null"
           ],
           "down": [
@@ -429,6 +429,15 @@
           "admin": false,
           "action": true,
           "run": "$s = Get-Counter '\\Process(*)\\% Processor Time' -EA SilentlyContinue | ForEach-Object { $_.CounterSamples } | Where-Object { $_.InstanceName -notin @('_total','idle') } | Sort-Object CookedValue -Descending | Select-Object -First 3; if ($s) { $s | ForEach-Object { '{0}: {1:N1} %' -f $_.InstanceName, $_.CookedValue } | Out-String } else { 'Keine Daten verfügbar.' }"
+        },
+        {
+          "id": "netplwiz",
+          "name": "Lokale Benutzer verwalten",
+          "desc": "Öffnet ein Fenster, um lokale Benutzerkonten anzulegen, zu ändern oder zu löschen und Kennwort-Einstellungen anzupassen.",
+          "rating": 3,
+          "admin": false,
+          "action": true,
+          "run": "if (Test-Path \"$env:SystemRoot\\System32\\Netplwiz.exe\") { Start-Process \"$env:SystemRoot\\System32\\Netplwiz.exe\" } else { exit 1 }"
         },
         {
           "id": "webptopng",

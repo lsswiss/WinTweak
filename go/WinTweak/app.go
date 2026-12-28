@@ -484,8 +484,10 @@ func (a *App) runScripts(scripts []string, admin bool) opResult {
 }
 
 // runPS fuehrt ein PowerShell-Skript aus. Bei admin=true wird es ueber sudo.exe
-// mit UAC-Elevation gestartet. Die Ausgabe wird ueber eine Temp-Datei mitgeführt,
-// da ein ueber ShellExecuteEx gestarteter Prozess keine Pipes erbt.
+// mit UAC-Elevation gestartet. Die Ausgabe wird in Temp-Dateien umgeleitet,
+// nicht ueber Pipes: Vom Skript gestartete GUI-Programme (z.B. Netplwiz oder
+// Installations-Assistenten) erben sonst die Pipe-Handles, und cmd.Wait
+// blockiert erst, wenn auch diese Prozesse beendet sind.
 func (a *App) runPS(script string, admin bool) (out string, code int, runErr error) {
 	// Jeden Aufruf samt Ergebnis in log.txt festhalten.
 	defer func() {
@@ -502,37 +504,47 @@ func (a *App) runPS(script string, admin bool) (out string, code int, runErr err
 		}
 	}()
 
-	// Mit Admin: Skript + Ausgabe-Umleitung in Temp-Dateien.
-	// sudo.exe loest den UAC-Prompt aus, egal ob die App selbst elevated ist.
-	if admin {
-		if _, err := os.Stat(a.sudoPath); err != nil {
-			return "", 1, fmt.Errorf("sudo.exe nicht gefunden (erwartet neben WinTweak.exe unter %s)", a.exeDir)
+	outFile, err := os.CreateTemp("", "wintweak-out-*.txt")
+	if err != nil {
+		return "", 1, err
+	}
+	defer os.Remove(outFile.Name())
+	readOut := func() string {
+		b, rerr := os.ReadFile(outFile.Name())
+		if rerr != nil {
+			return ""
 		}
-	} else {
-		// Ohne Admin: direkt, Ausgabe ueber Pipes.
+		return string(b)
+	}
+
+	if !admin {
+		// Ohne Admin: direkt, Ausgabe in Temp-Datei.
 		cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
 		hideWindow(cmd)
-		var stdout, stderr strings.Builder
-		cmd.Stdout = &stdout
-		cmd.Stderr = &stderr
+		cmd.Stdout = outFile
+		cmd.Stderr = outFile
 		err := cmd.Run()
+		outFile.Close()
 		code := 0
 		if exit, ok := err.(*exec.ExitError); ok {
 			code = exit.ExitCode()
 		} else if err != nil {
 			return "", 1, err
 		}
-		return stdout.String() + stderr.String(), code, nil
+		return readOut(), code, nil
 	}
 
 	// Mit Admin: Skript + Ausgabe-Umleitung in Temp-Dateien.
+	if _, err := os.Stat(a.sudoPath); err != nil {
+		return "", 1, fmt.Errorf("sudo.exe nicht gefunden (erwartet neben WinTweak.exe unter %s)", a.exeDir)
+	}
 	tmp, err := os.CreateTemp("", "wintweak-*.ps1")
 	if err != nil {
 		return "", 1, err
 	}
 	defer os.Remove(tmp.Name())
-	outFile := tmp.Name() + ".out"
-	defer os.Remove(outFile)
+	psOutFile := tmp.Name() + ".out"
+	defer os.Remove(psOutFile)
 
 	if _, err := tmp.WriteString(script); err != nil {
 		tmp.Close()
@@ -540,12 +552,13 @@ func (a *App) runPS(script string, admin bool) (out string, code int, runErr err
 	}
 	tmp.Close()
 
-	wrapper := fmt.Sprintf("& '%s' *>&1 | Out-File -Encoding utf8 '%s'; exit $LASTEXITCODE", tmp.Name(), outFile)
+	wrapper := fmt.Sprintf("& '%s' *>&1 | Out-File -Encoding utf8 '%s'; exit $LASTEXITCODE", tmp.Name(), psOutFile)
 	cmd := exec.Command(a.sudoPath, "--hide", "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", wrapper)
 	hideWindow(cmd)
-	var stderr strings.Builder
-	cmd.Stderr = &stderr
+	cmd.Stdout = outFile
+	cmd.Stderr = outFile
 	err = cmd.Run()
+	outFile.Close()
 	code = 0
 	if exit, ok := err.(*exec.ExitError); ok {
 		code = exit.ExitCode()
@@ -553,12 +566,9 @@ func (a *App) runPS(script string, admin bool) (out string, code int, runErr err
 		return "", 1, err
 	}
 
-	out = ""
-	if b, rerr := os.ReadFile(outFile); rerr == nil {
-		out = string(b)
-	}
-	if s := stderr.String(); strings.TrimSpace(s) != "" {
-		out += "\n" + s
+	out = readOut()
+	if b, rerr := os.ReadFile(psOutFile); rerr == nil {
+		out += string(b)
 	}
 	return out, code, nil
 }
