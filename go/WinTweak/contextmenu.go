@@ -223,15 +223,15 @@ const ctxRemoveEntry = `
 # {{KEY}}
 try {
   $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::{{HIVE}}, [Microsoft.Win32.RegistryView]::Registry64).OpenSubKey('SOFTWARE\Classes', $true)
-  $rk = $base.OpenSubKey('{{SUBKEY}}')
+  $rk = $base.OpenSubKey({{SUBKEY}})
   if ($rk -ne $null) {
     $sb = New-Object System.Text.StringBuilder
     $sb.AppendLine('Windows Registry Editor Version 5.00') | Out-Null
-    Write-RegKey $sb $rk '{{REGPATH}}'
-    [System.IO.File]::WriteAllText('{{BACKUP}}', $sb.ToString(), (New-Object System.Text.UnicodeEncoding($false, $true)))
+    Write-RegKey $sb $rk {{REGPATH}}
+    [System.IO.File]::WriteAllText({{BACKUP}}, $sb.ToString(), (New-Object 'System.Text.UnicodeEncoding' -ArgumentList $false, $true))
     $rk.Close()
-    $wk = $base.OpenSubKey('{{PARENT}}', $true)
-    $wk.DeleteSubKeyTree('{{NAME}}')
+    $wk = $base.OpenSubKey({{PARENT}}, $true)
+    $wk.DeleteSubKeyTree({{NAME}})
     $wk.Close()
     'OK: {{KEY}}'
   } else {
@@ -263,6 +263,20 @@ func utf16LEWithBOM(s string) []byte {
 		b.WriteByte(byte(c >> 8))
 	}
 	return b.Bytes()
+}
+
+// decodeRegFile wandelt .reg-Datei-Inhalt (UTF-16-LE mit BOM) in einen
+// lesbaren Go-String – so bleibt der Inhalt in der JSON lesbar und
+// round-tript sauber (JSON ersetzt ungültige UTF-8-Bytes sonst).
+func decodeRegFile(b []byte) string {
+	if len(b) >= 2 && b[0] == 0xFF && b[1] == 0xFE {
+		u16 := make([]uint16, 0, len(b)/2)
+		for i := 2; i+1 < len(b); i += 2 {
+			u16 = append(u16, uint16(b[i])|uint16(b[i+1])<<8)
+		}
+		return string(utf16.Decode(u16))
+	}
+	return string(b)
 }
 
 // ---------- deactivatedmenus.json ----------
@@ -487,7 +501,13 @@ func (a *App) RemoveContextMenu(entries []CtxEntry) (res opResult) {
 
 	// Eintraege unter HKLM brauchen Adminrechte. Laeuft die App bereits
 	// elevated, direkt ausfuehren; sonst einmal ueber sudo.exe elevaten.
-	out, code, err := a.runPS(sb.String(), !a.admin)
+	needAdmin := false
+	for _, e := range entries {
+		if e.Scope == "System" {
+			needAdmin = true
+		}
+	}
+	out, code, err := a.runPS(sb.String(), needAdmin && !a.admin)
 	out = strings.TrimSpace(out)
 	if err != nil {
 		return opResult{OK: false, Output: err.Error() + "\n" + out}
@@ -505,7 +525,7 @@ func (a *App) RemoveContextMenu(entries []CtxEntry) (res opResult) {
 			if rerr != nil {
 				continue // Eintrag war nicht (mehr) in der Registry, keine Sicherung
 			}
-			e.Reg = string(content)
+			e.Reg = decodeRegFile(content)
 			stored = upsertDeactivated(stored, e)
 		}
 		if serr := a.saveDeactivated(stored); serr != nil {

@@ -212,10 +212,6 @@ function ctxSetItemState(cb, e, active) {
 // Entfernt einen Eintrag sofort (mit Backup) und bietet danach den
 // Explorer-Neustart an, damit das Menü aktualisiert wird.
 async function ctxRemoveEntry(e, cb) {
-  if (!confirm('„' + e.name + '" (' + e.where + ', ' + e.scope + ') wirklich deaktivieren?\n\nVorher wird eine .reg-Sicherung im Ordner „ctxmenu-backup" neben WinTweak.exe erstellt, die per Doppelklick wieder importiert werden kann. Der Eintrag wird zusätzlich in „%LocalAppData%\\WinTweak\\deactivatedmenus.json" eingetragen und erscheint weghäkelt in der Liste – durch Anhäkeln lässt er sich wiederherstellen.')) {
-    cb.checked = true;
-    return;
-  }
   cb.disabled = true;
   setBusy(true, e.name + ' wird deaktiviert …');
   try {
@@ -245,10 +241,6 @@ async function ctxRemoveEntry(e, cb) {
 // Stellt einen deaktivierten Eintrag aus seiner Sicherung in
 // deactivatedmenus.json wieder in die Registry her.
 async function ctxRestoreEntry(e, cb) {
-  if (!confirm('„' + e.name + '" (' + e.where + ', ' + e.scope + ') wieder aktivieren?\n\nDer Eintrag wird aus der Sicherung in „%LocalAppData%\\WinTweak\\deactivatedmenus.json" zurück in die Registry geschrieben.')) {
-    cb.checked = false;
-    return;
-  }
   cb.disabled = true;
   setBusy(true, e.name + ' wird wiederhergestellt …');
   try {
@@ -436,7 +428,7 @@ function renderCtxWindow() {
 
   const intro = document.createElement('div');
   intro.className = 'ctx-intro';
-  intro.textContent = 'Hier sehen Sie alle Einträge, die erscheinen, wenn Sie im Explorer mit der rechten Maustaste auf Dateien, Ordner oder Laufwerke klicken. Die Einträge sind nach Bereichen sortiert und lassen sich oben durchsuchen.\n\nEintrag abhäkeln: Der Eintrag wird aus dem Menü entfernt. Er bleibt hier sichtbar und lässt sich jederzeit wieder anhäkeln.\nEintrag anhäkeln: Ein entfernter Eintrag wird wieder ins Menü zurückgeholt.';
+  intro.textContent = 'Hier sehen Sie alle Einträge, die erscheinen, wenn Sie im Explorer mit der rechten Maustaste auf Dateien, Ordner oder Laufwerke klicken. Die Einträge sind nach Bereichen sortiert und lassen sich oben durchsuchen.';
   section.appendChild(intro);
 
   const search = document.createElement('input');
@@ -484,8 +476,8 @@ function renderCtxWindow() {
         statusbar.className = 'admin';
         statusText.textContent = 'Ausgeführt als Administrator – alle Einträge können entfernt werden.';
       } else {
-        statusbar.className = 'user';
-        statusText.textContent = 'Ohne Administratorrechte – das Entfernen von System-Einträgen fordert einmalig einen UAC-Dialog.';
+        statusbar.className = '';
+        statusText.textContent = '';
       }
       renderCtxWindow();
       loadCtxEntries();
